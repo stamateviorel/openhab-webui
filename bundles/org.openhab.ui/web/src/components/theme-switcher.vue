@@ -99,6 +99,10 @@
           <span>{{ t('about.miscellaneous.home.disableCardExpansionAnimation') }}</span>
           <f7-toggle v-model:checked="disableExpandableCardAnimation" />
         </f7-list-item>
+        <f7-list-item>
+          <span>{{ t('about.miscellaneous.theme.hideEnergyStrip') }}</span>
+          <f7-toggle v-model:checked="hideEnergyStrip" />
+        </f7-list-item>
         <f7-list-item v-if="!$device.desktop">
           <span>{{ t('about.miscellaneous.theme.disableLeftPanelSwipe') }}</span>
           <f7-toggle v-model:checked="disableLeftPanelSwipe" />
@@ -352,6 +356,7 @@ export default {
     ...mapStores(useRuntimeStore, useUIOptionsStore),
     ...mapWritableState(useUIOptionsStore, [
       'disableLeftPanelSwipe',
+      'hideEnergyStrip',
       'disablePageTransitionAnimation',
       'disableHideBarsOnScroll',
       'bars',

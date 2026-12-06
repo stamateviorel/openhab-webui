@@ -36,7 +36,8 @@ export const OhHomePageDefinition = () =>
       .o([
         { value: 'locations', label: 'Locations' },
         { value: 'equipment', label: 'Equipment' },
-        { value: 'properties', label: 'Properties' }
+        { value: 'properties', label: 'Properties' },
+        { value: 'energy', label: 'Energy' }
       ])
       .m()
   ])

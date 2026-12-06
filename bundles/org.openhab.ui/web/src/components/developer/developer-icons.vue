@@ -1,4 +1,5 @@
 <template>
+  <energy-strip />
   <!-- Developer dock icon: follows width + admin rules -->
   <f7-link
     v-if="developerIconVisible && runtimeStore.showDeveloperDock"
@@ -27,6 +28,7 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance } from 'vue'
 import { f7 } from 'framework7-vue'
+import EnergyStrip from '@/components/energy/energy-strip.vue'
 import { useUserStore } from '@/js/stores/useUserStore'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
 

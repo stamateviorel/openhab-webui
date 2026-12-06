@@ -198,6 +198,15 @@ export default [
             initialTab: 'properties'
           }
         }
+      },
+      {
+        path: 'energy/',
+        component: HomePage,
+        options: {
+          props: {
+            initialTab: 'energy'
+          }
+        }
       }
     ]
   },

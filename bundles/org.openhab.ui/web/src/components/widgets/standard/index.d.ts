@@ -21,3 +21,11 @@ export const OhListCard: OhComponent
 export const OhWebframeCard: OhComponent
 export const OhClockCard: OhComponent
 export const OhSipclientCard: OhComponent
+export const OhEnergyPeriodCard: OhComponent
+export const OhEnergyDistributionCard: OhComponent
+export const OhEnergyUsageCard: OhComponent
+export const OhEnergySolarCard: OhComponent
+export const OhEnergySourcesCard: OhComponent
+export const OhEnergyGaugesCard: OhComponent
+export const OhEnergyDevicesCard: OhComponent
+export const OhEnergyLiveCard: OhComponent

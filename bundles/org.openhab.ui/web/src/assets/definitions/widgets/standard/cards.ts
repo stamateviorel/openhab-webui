@@ -223,3 +223,158 @@ export const OhSIPClientCardDefinition = () =>
   new WidgetDefinition('oh-sipclient-card', 'SIP Client Card', 'SIP Client to start and answer SIP calls')
     .paramGroup(CardParameterGroup(), CardParameters())
     .paramGroup(pg('sip', 'SIP Settings'), SIPClientParameters())
+
+// Energy cards
+const EnergyPeriodOptions = () => [
+  { value: 'shared', label: 'Follow the Energy Period Card on the page' },
+  { value: 'day', label: 'Today' },
+  { value: 'week', label: 'This week' },
+  { value: 'month', label: 'This month' },
+  { value: 'year', label: 'This year' }
+]
+
+const EnergyDataGroup = () => pg('energy', 'Energy', 'Parameters of the energy figures shown')
+
+const EnergyDataParameters = () => [
+  pt('energyPeriod', 'Period', 'Period the card shows. Cards that follow the period card change with its date picker')
+    .o(EnergyPeriodOptions())
+    .d('shared'),
+  pt('serviceId', 'Persistence service', 'Persistence service to read the history from (default: the default persistence service)').a()
+]
+
+const EnergyHeightParameter = (fallback: string) => pn('height', 'Height', `Height of the chart in px (default ${fallback})`).a()
+
+// OhEnergyPeriodCard
+export const OhEnergyPeriodCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-period-card',
+    'Energy Period Card',
+    'Period picker (day, week, month, year) that the other energy cards on the same page follow'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(pg('energy', 'Energy', 'Parameters of the period picker'), [
+      pt('periods', 'Periods', 'Periods the picker offers (default all)')
+        .o(
+          [
+            { value: 'day', label: 'Day' },
+            { value: 'week', label: 'Week' },
+            { value: 'month', label: 'Month' },
+            { value: 'year', label: 'Year' }
+          ],
+          true,
+          true
+        )
+        .m()
+    ])
+
+// OhEnergyDistributionCard
+export const OhEnergyDistributionCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-distribution-card',
+    'Energy Distribution Card',
+    'Energy flow between solar, grid, battery, home and the biggest consumers, in kWh over the period'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(EnergyDataGroup(), [
+      ...EnergyDataParameters(),
+      pn('topDevices', 'Devices shown', 'Number of consumers drawn around the home (default 4, 0 for none)'),
+      pb('showLive', 'Show live power', 'Show the live power under the diagram while the period is today (default true)').d('true')
+    ])
+
+// OhEnergyUsageCard
+export const OhEnergyUsageCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-usage-card',
+    'Energy Usage Card',
+    'Stacked bars per hour, day or month: home consumption by source above zero, export and battery charging below'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(EnergyDataGroup(), [
+      ...EnergyDataParameters(),
+      pt('series', 'Series', 'Series drawn (default all)')
+        .o(
+          [
+            { value: 'fromSolar', label: 'From solar' },
+            { value: 'fromBattery', label: 'From battery' },
+            { value: 'fromGrid', label: 'From grid' },
+            { value: 'toGrid', label: 'Returned to grid' },
+            { value: 'toBattery', label: 'Charged to battery' }
+          ],
+          true,
+          true
+        )
+        .m(),
+      EnergyHeightParameter('300')
+    ])
+
+// OhEnergySolarCard
+export const OhEnergySolarCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-solar-card',
+    'Energy Solar Card',
+    'Solar production per hour, day or month, with the forecast as a line when the site has one'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(EnergyDataGroup(), [
+      ...EnergyDataParameters(),
+      pb('showForecast', 'Show forecast', 'Draw the forecast line when there is one (default true)').d('true'),
+      EnergyHeightParameter('240')
+    ])
+
+// OhEnergySourcesCard
+export const OhEnergySourcesCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-sources-card',
+    'Energy Sources Card',
+    'Table of solar, grid and battery energy over the period, with cost and compensation when prices are known'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(EnergyDataGroup(), [
+      ...EnergyDataParameters(),
+      pb('showCost', 'Show cost', 'Show the cost and compensation columns when there are prices (default true)').d('true')
+    ])
+
+// OhEnergyGaugesCard
+export const OhEnergyGaugesCardDefinition = () =>
+  new WidgetDefinition('oh-energy-gauges-card', 'Energy Gauges Card', 'Self-sufficiency and self-consumption of the period as gauges')
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(EnergyDataGroup(), [
+      ...EnergyDataParameters(),
+      pt('gauges', 'Gauges', 'Gauges shown (default both)')
+        .o(
+          [
+            { value: 'selfSufficiency', label: 'Self-sufficiency' },
+            { value: 'selfConsumption', label: 'Self-consumption' }
+          ],
+          true,
+          true
+        )
+        .m()
+    ])
+
+// OhEnergyDevicesCard
+export const OhEnergyDevicesCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-devices-card',
+    'Energy Devices Card',
+    'Energy of each consumer over the period as sorted bars, with what no device accounts for as untracked'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(EnergyDataGroup(), [
+      ...EnergyDataParameters(),
+      pn('topDevices', 'Devices shown', 'Number of consumers listed, biggest first (default 8)'),
+      pb('showUntracked', 'Show untracked', 'Show the energy no consumer accounts for (default true)').d('true')
+    ])
+
+// OhEnergyLiveCard
+export const OhEnergyLiveCardDefinition = () =>
+  new WidgetDefinition(
+    'oh-energy-live-card',
+    'Energy Live Card',
+    'Live power of solar, home, grid and battery with the animated flow diagram'
+  )
+    .paramGroup(CardParameterGroup(), CardParameters())
+    .paramGroup(pg('energy', 'Energy', 'Parameters of the live view'), [
+      pb('showKpis', 'Show figures', 'Show the live figures above the diagram (default true)').d('true'),
+      pb('showFlow', 'Show flow diagram', 'Show the animated flow diagram (default true)').d('true')
+    ])

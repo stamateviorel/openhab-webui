@@ -667,6 +667,14 @@ export enum PlayerType {
   webrtc = 'webrtc'
 }
 
+export enum EnergyPeriod {
+  shared = 'shared',
+  day = 'day',
+  week = 'week',
+  month = 'month',
+  year = 'year'
+}
+
 export enum NameLocation {
   start = 'start',
   center = 'center',

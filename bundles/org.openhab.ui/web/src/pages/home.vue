@@ -93,9 +93,20 @@
         icon-aurora="f7:bolt_fill"
         icon-md="material:flash_on"
         :text="$t('home.properties.tab')" />
+      <f7-link
+        v-if="energyAvailable && tabVisible('energy')"
+        tab-link="#tab-energy"
+        @click="switchTab('energy')"
+        :tab-link-active="currentTab === 'energy' ? true : null"
+        icon-ios="f7:bolt_horizontal_fill"
+        icon-aurora="f7:bolt_horizontal_fill"
+        icon-md="material:battery_charging_full"
+        :text="$t('energy.tab')" />
     </f7-toolbar>
 
-    <f7-block v-if="!ready || (currentTab !== 'overview' && !modelReady)" class="text-align-center padding-top margin-top">
+    <f7-block
+      v-if="!ready || (currentTab !== 'overview' && currentTab !== 'energy' && !modelReady)"
+      class="text-align-center padding-top margin-top">
       <f7-block-title>
         <f7-preloader :size="30" />
         <div>Loading...</div>
@@ -119,6 +130,13 @@
       </f7-tab>
       <f7-tab id="tab-properties" :tab-active="currentTab === 'properties' ? true : null" @tab:show="currentTab = 'properties'">
         <model-tab v-if="currentTab === 'properties'" :context="context" type="properties" :page="homePageComponent" />
+      </f7-tab>
+      <f7-tab
+        v-if="energyAvailable && tabVisible('energy')"
+        id="tab-energy"
+        :tab-active="currentTab === 'energy' ? true : null"
+        @tab:show="currentTab = 'energy'">
+        <energy-tab v-if="currentTab === 'energy'" :context="context" :page="homePageComponent" />
       </f7-tab>
     </f7-tabs>
   </f7-page>
@@ -151,6 +169,7 @@ import { mapStores } from 'pinia'
 
 import OverviewTab from './home/overview-tab.vue'
 import ModelTab from './home/model-tab.vue'
+import EnergyTab from './home/energy-tab.vue'
 import DeveloperIcons from '@/components/developer/developer-icons.vue'
 import VoiceButton from '@/components/voice/voice-button.vue'
 import HomeCards from './home/homecards-mixin'
@@ -160,6 +179,8 @@ import { useStatesStore } from '@/js/stores/useStatesStore'
 import { useUserStore } from '@/js/stores/useUserStore'
 import { useComponentsStore } from '@/js/stores/useComponentsStore'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
+import { hasEnergyParticipants } from '@/js/energy/energy-api'
+import { tickClock } from '@/js/energy/dashboard-period'
 
 export default {
   props: {
@@ -171,6 +192,7 @@ export default {
   components: {
     OverviewTab,
     ModelTab,
+    EnergyTab,
     DeveloperIcons,
     VoiceButton
   },
@@ -181,6 +203,7 @@ export default {
       showCards: false,
       showPinToHome: false,
       showExitToApp: false,
+      energyAvailable: false,
       currentTab: this.initialTab || 'overview'
     }
   },
@@ -220,8 +243,10 @@ export default {
     tabsVisible() {
       // Show the tabs bar if the home page component is unavailable
       if (!this.homePageComponent) return true
-      // Hide the tabs bar if all model tabs are hidden
-      if (this.homePageComponent.config?.hiddenModelTabs?.length === 3) return false
+      // Hide the tabs bar if all model tabs, and the Energy tab where it exists, are hidden
+      const hidden = this.homePageComponent.config?.hiddenModelTabs ?? []
+      const tabs = this.energyAvailable ? ['locations', 'equipment', 'properties', 'energy'] : ['locations', 'equipment', 'properties']
+      if (tabs.every((tab) => hidden.includes(tab))) return false
       // Hide the tabs bar if model cards are restricted to a role and/or users and the current users doesn't satisfy the requirements
       // Note: User configuration takes precedence over role configuration
       const visibleTo = this.homePageComponent.config.displayModelCardsTo
@@ -252,6 +277,8 @@ export default {
           return this.$t('home.equipment.title')
         case 'properties':
           return this.$t('home.properties.title')
+        case 'energy':
+          return this.$t('energy.title')
         default:
           return this.$t('home.overview.title')
       }
@@ -262,6 +289,7 @@ export default {
     ready(val, oldVal) {
       if (val && !oldVal) {
         useStatesStore().startTrackingStates()
+        this.checkEnergy()
       }
     }
   },
@@ -269,7 +297,18 @@ export default {
     onPageAfterIn() {
       if (this.ready) {
         useStatesStore().startTrackingStates()
+        this.checkEnergy()
+        // a page kept in the background overnight shows the new day when it comes back
+        tickClock()
       }
+    },
+    // The Energy tab only exists when the core serves the energy framework and the site declares a participant
+    checkEnergy() {
+      if (this.energyAvailable) return
+      hasEnergyParticipants().then((available) => {
+        this.energyAvailable = available
+        if (!available && this.currentTab === 'energy') this.switchTab('overview')
+      })
     },
     onPageBeforeOut() {
       useStatesStore().stopTrackingStates()
