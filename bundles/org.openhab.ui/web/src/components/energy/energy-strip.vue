@@ -3,6 +3,7 @@
     v-if="shown.chips.length"
     ref="root"
     class="energy-strip"
+    data-top-bar-strip
     href="#"
     role="link"
     :aria-label="$t('energy.strip.open')"
@@ -16,7 +17,7 @@
       <f7-icon v-if="chip.arrow" :f7="chip.arrow === 'up' ? 'arrow_up' : 'arrow_down'" size="12" class="energy-strip-arrow" />
     </span>
   </a>
-  <span v-else ref="root" class="energy-strip-probe" />
+  <span v-else ref="root" class="energy-strip-probe" data-top-bar-strip />
 </template>
 
 <style lang="stylus">
