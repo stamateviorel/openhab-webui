@@ -154,7 +154,12 @@ export default {
           (inner.querySelector('.left') as HTMLElement | null)?.getBoundingClientRect().right ?? inner.getBoundingClientRect().left
         const rightEdge = right.getBoundingClientRect().left
         this.left = Math.round(leftEdge - box.left + 8)
-        this.width = Math.max(0, Math.floor(rightEdge - leftEdge - 16))
+        const free = Math.max(0, Math.floor(rightEdge - leftEdge - 16))
+        // another strip in the top bar gets the other half
+        const shared = Array.from(right.querySelectorAll('[data-top-bar-strip]')).some(
+          (other) => other !== root && getComputedStyle(other).display !== 'none'
+        )
+        this.width = shared ? Math.floor(free / 2) : free
       }
       this.observer = new ResizeObserver(measure)
       this.observer.observe(inner)
