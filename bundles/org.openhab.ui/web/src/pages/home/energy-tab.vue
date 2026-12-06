@@ -21,11 +21,20 @@
                 <f7-icon :f7="chip.icon" />
               </template>
             </f7-chip>
-            <f7-chip v-if="stale" color="orange" :text="$t('energy.page.stale')">
+            <f7-chip v-if="stale && !staleReadings.length" color="orange" :text="$t('energy.page.stale')">
               <template #media>
                 <f7-icon f7="exclamationmark_triangle_fill" />
               </template>
             </f7-chip>
+          </div>
+          <div v-if="staleReadings.length" class="energy-stale-notice">
+            <f7-icon f7="exclamationmark_triangle_fill" />
+            <div>
+              <strong>{{
+                $t(staleReadings.length === 1 ? 'energy.stale.title.one' : 'energy.stale.title.many', { count: staleReadings.length })
+              }}</strong>
+              <energy-stale-readings :readings="staleReadings" :participants="participantList" />
+            </div>
           </div>
         </f7-card-content>
       </f7-card>
@@ -259,6 +268,21 @@
     flex-wrap wrap
     gap 6px
     margin-top 8px
+  .energy-stale-notice
+    display flex
+    gap 10px
+    align-items flex-start
+    margin-top 10px
+    padding 10px 12px
+    border-radius 10px
+    font-size 14px
+    background unquote('rgba(var(--f7-color-orange-rgb), 0.14)')
+    > div
+      min-width 0
+    > .icon
+      flex none
+      margin-top 2px
+      color var(--f7-color-orange)
   .energy-hero
     .energy-card-header
       flex-wrap wrap
@@ -413,6 +437,7 @@ import EnergyDistribution from '@/components/energy/energy-distribution.vue'
 import EnergyHistoryState from '@/components/energy/energy-history-state.vue'
 import EnergyLive from '@/components/energy/energy-live.vue'
 import EnergyOverview from '@/components/energy/energy-overview.vue'
+import EnergyStaleReadings from '@/components/energy/energy-stale-readings.vue'
 import {
   OhEnergyDevicesCard,
   OhEnergyPeriodCard,
@@ -460,6 +485,7 @@ const MANAGER_ICONS = {
  */
 export default {
   components: {
+    EnergyStaleReadings,
     OhEnergyUsageCard,
     EnergyDashboardEditor,
     EnergyDecisions,
@@ -547,6 +573,9 @@ export default {
     stale() {
       return !!this.cycle?.measurementsStale
     },
+    staleReadings() {
+      return this.stale ? (this.cycle?.staleReadings ?? []) : []
+    },
     tilesHeading() {
       const kind = this.range.kind
       return containsNow(this.range, new Date(this.now))
@@ -620,6 +649,9 @@ export default {
     },
     cycle() {
       return live.status?.lastCycle || null
+    },
+    participantList() {
+      return live.participants
     },
     names() {
       const names = {}

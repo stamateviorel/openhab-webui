@@ -72,7 +72,10 @@
                 <f7-icon f7="wifi_exclamationmark" />
                 <div>
                   <strong>{{ $t('energy.settings.stale.title') }}</strong>
-                  {{ $t('energy.level.stale') }}
+                  <template v-if="staleReadings.length">
+                    <energy-stale-readings :readings="staleReadings" :participants="participants" />
+                  </template>
+                  <template v-else>{{ $t('energy.level.stale') }}</template>
                 </div>
               </div>
             </f7-card-content>
@@ -370,6 +373,7 @@
 <script>
 import { mapStores } from 'pinia'
 
+import EnergyStaleReadings from '@/components/energy/energy-stale-readings.vue'
 import EnergySettingsAdvanced from '@/components/energy/energy-settings-advanced.vue'
 import EnergyWizardDevice from '@/components/energy/setup/energy-wizard-device.vue'
 import EnergyWizardFuse from '@/components/energy/setup/energy-wizard-fuse.vue'
@@ -397,7 +401,7 @@ const ENGINE_SERVICE_ID = 'org.openhab.core.energy'
 const isFrameworkKey = (key) => key.startsWith('felix.') || key.startsWith('service.') || key.startsWith('component.')
 
 export default {
-  components: { EnergySettingsAdvanced, EnergyWizardDevice, EnergyWizardFuse, EnergyWizardPrices, EnergyWizardSwitch },
+  components: { EnergySettingsAdvanced, EnergyStaleReadings, EnergyWizardDevice, EnergyWizardFuse, EnergyWizardPrices, EnergyWizardSwitch },
   props: {
     f7router: Object
   },
@@ -433,6 +437,9 @@ export default {
     ...mapStores(useUserStore),
     cycle() {
       return this.status?.lastCycle || null
+    },
+    staleReadings() {
+      return this.cycle?.staleReadings ?? []
     },
     hasParticipants() {
       return this.participants.length > 0

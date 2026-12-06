@@ -34,12 +34,30 @@ export interface EnergyParticipants {
   blocked: BlockedParticipant[]
 }
 
+/** An Item that made the measurements of a cycle stale. */
+export interface StaleReading {
+  item: string
+  participantId: string
+  /** The name of the participant; empty when the cycle came as an event. */
+  label?: string
+  role: string
+  phase?: number
+  /** When the Item last received a state; absent when it never has. */
+  lastUpdate?: string
+  allowedAgeSeconds?: number
+  neverUpdated: boolean
+  /** The Item holds no usable value, as against one that is merely old. */
+  noValue: boolean
+}
+
 export interface EnergyCycle {
   timestamp: string
   level: string
   shadow: boolean
   stopped: boolean
   measurementsStale: boolean
+  /** The Items behind `measurementsStale`; absent on a core that does not name them. */
+  staleReadings?: StaleReading[]
   participants: number
   outcomes: Record<string, number>
   participantGaps: Record<string, string>
