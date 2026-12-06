@@ -32,6 +32,16 @@ export default {
   async get(uri, data) {
     return wrapPromise(request.json(uri, data))
   },
+  /** Like `get`, but a failure rejects with an Error that carries the HTTP `status`, so callers can tell 404 from 503. */
+  async getJson(uri, data) {
+    try {
+      return (await request.json(uri, data)).data
+    } catch (err) {
+      const error = new Error(err?.message || String(err?.status ?? 'request failed'))
+      error.status = Number(err?.status) || 0
+      throw error
+    }
+  },
   async getPlain(uri, data, contentType, responseType, headers) {
     return wrapPromise(
       request({

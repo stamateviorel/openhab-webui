@@ -1,5 +1,6 @@
 declare namespace _default {
   export async function get(uri: any, data?: any): Promise<any>
+  export async function getJson(uri: any, data?: any): Promise<any>
   export async function getPlain(uri: any, data: any, contentType?: any, responseType?: any, headers?: any): Promise<any>
   export async function post(uri: any, data: any, dataType: any): Promise<any>
   export async function postPlain(uri: any, data: any, dataType?: any, contentType?: any, headers?: any): Promise<any>
