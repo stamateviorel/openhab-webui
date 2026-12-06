@@ -75,6 +75,7 @@ import ItemMetadataAlexa from '@/components/item/metadata/item-metadata-alexa.vu
 import ItemMetadataHomeKit from '@/components/item/metadata/item-metadata-homekit.vue'
 import ItemMetadataMatter from '@/components/item/metadata/item-metadata-matter.vue'
 import ItemMetadataGa from '@/components/item/metadata/item-metadata-ga.vue'
+import ItemMetadataEnergy from '@/components/item/metadata/item-metadata-energy.vue'
 import ItemMetadataLinktomore from '@/components/item/metadata/item-metadata-linktomore.vue'
 import ItemMixin from '@/components/item/item-mixin.js'
 import { showToast } from '@/js/dialog-promises'
@@ -148,6 +149,8 @@ export default {
           return ItemMetadataHomeKit
         case 'ga':
           return ItemMetadataGa
+        case 'energy':
+          return ItemMetadataEnergy
         case 'link_to_more':
           return ItemMetadataLinktomore
         default:

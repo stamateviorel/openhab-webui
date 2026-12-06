@@ -14,5 +14,6 @@ export default [
   { name: 'alexa', label: 'Amazon Alexa' },
   { name: 'homekit', label: 'Apple HomeKit' },
   { name: 'ga', label: 'Google Assistant' },
+  { name: 'energy', label: 'Energy Management' },
   { name: 'link_to_more', label: 'Android App: Device Controls' }
 ]
