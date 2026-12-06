@@ -308,6 +308,8 @@
   "energy.flow.battery": "Battery",
   "energy.flow.grid": "Grid",
   "energy.flow.house": "Home",
+  "energy.flow.other": "Other devices",
+  "energy.flow.more": "{count} more",
   "energy.flow.import": "Buying",
   "energy.flow.export": "Selling",
   "energy.flow.charging": "Charging",

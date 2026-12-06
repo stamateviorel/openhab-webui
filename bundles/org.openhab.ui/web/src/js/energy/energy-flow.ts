@@ -1,7 +1,7 @@
 import { IDLE_WATTS, isNumber } from './energy-format'
 import type { EnergyFlows, EnergyParticipant } from './energy-types'
 
-export type FlowNodeKind = 'pv' | 'battery' | 'grid' | 'house' | 'consumer'
+export type FlowNodeKind = 'pv' | 'battery' | 'grid' | 'house' | 'consumer' | 'other'
 
 export interface FlowNode {
   id: string
@@ -20,6 +20,24 @@ export interface FlowNode {
   itemName?: string
   /** Largest caption that fits under the node, in characters. */
   maxChars: number
+  /** Radius of the bubble in px. */
+  r: number
+  /** Width the caption of a device bubble may use, in px. */
+  captionWidth?: number
+  /** The `other` node only: how many devices it folds. */
+  count?: number
+}
+
+/** A device folded into the `other` bubble, listed when it is expanded. */
+export interface FlowOther {
+  id: string
+  label: string
+  watts: number | null
+  stale: boolean
+  participantId?: string
+  profileType?: string
+  controlItemName?: string
+  itemName?: string
 }
 
 export interface FlowLink {
@@ -40,6 +58,10 @@ export interface FlowLayout {
   height: number
   nodes: FlowNode[]
   links: FlowLink[]
+  /** The shared trunk and the two arms of the bus the device drops hang from, each flowing away from the house; null when no device draws power. */
+  bus: { path: string; width: number; duration: number }[] | null
+  /** Devices folded into the `other` node, strongest first. */
+  others: FlowOther[]
 }
 
 export interface FlowInput {
@@ -47,6 +69,54 @@ export interface FlowInput {
   participants: EnergyParticipant[]
   /** Width of the drawing in px, so one unit is one screen pixel. */
   width?: number
+  /** Devices at or below this value are folded into the `other` bubble: watts, or watt-hours of a period. */
+  minValue?: number
+  /** Most devices drawn on their own; defaults to what fits the width, see `deviceCapacity`. */
+  maxDevices?: number
+}
+
+/** A device is drawn on its own only above this: watts, or watt-hours of a period. */
+export const MIN_DEVICE_VALUE = 10
+export const MAX_DEVICES = 6
+/** Room one bubble and its caption need, in px. */
+const BUBBLE_SLOT = 68
+
+/** How many devices fit on their own next to the `other` bubble: 4 on a phone, 6 from a desktop card up. */
+export function deviceCapacity(width: number): number {
+  return Math.max(2, Math.min(MAX_DEVICES, Math.floor((width + 10) / BUBBLE_SLOT) - 1))
+}
+const MAX_DEVICE_SPACING = 112
+
+export interface DeviceEntry {
+  id: string
+  value: number | null
+  label: string
+}
+
+export interface DeviceGroups<T extends DeviceEntry> {
+  shown: T[]
+  others: T[]
+  /** Summed value of the folded devices, never negative. */
+  otherValue: number
+}
+
+/** A source that cannot go below zero (a PV inverter reads slightly negative at night) shows 0, not noise. */
+export function clampSource(value: number | null | undefined): number | null {
+  return isNumber(value) ? Math.max(0, value) : null
+}
+
+/**
+ * Splits devices into the strongest ones above `min`, at most `max`, sorted by value, and the rest, which fold into one bubble.
+ * A device without a reading counts as idle.
+ */
+export function groupDevices<T extends DeviceEntry>(devices: T[], max: number, min: number = MIN_DEVICE_VALUE): DeviceGroups<T> {
+  const value = (d: T) => (isNumber(d.value) ? Math.max(0, d.value) : 0)
+  const sorted = [...devices].sort((a, b) => value(b) - value(a) || a.label.localeCompare(b.label))
+  const active = sorted.filter((d) => value(d) > min)
+  const limit = Math.max(0, Math.floor(max))
+  const shown = active.slice(0, limit)
+  const others = sorted.filter((d) => !shown.includes(d))
+  return { shown, others, otherValue: others.reduce((sum, d) => sum + value(d), 0) }
 }
 
 export const VIEW_WIDTH = 360
@@ -135,22 +205,18 @@ export function layoutFlows(input: FlowInput): FlowLayout {
   const edge = NODE_RADIUS + 6
   const topY = has('pv') ? 62 : 24
   const midY = topY + (has('pv') ? 118 : 36)
-  const rowStep = 140
-  const firstConsumerY = midY + 146
-  const maxPerRow = Math.max(2, Math.floor((width - 4) / (2 * NODE_RADIUS + 6)))
-  const consumerRows = Math.ceil(consumers.length / maxPerRow)
-  const perRow = consumers.length ? Math.ceil(consumers.length / consumerRows) : 1
-  const captionPx = Math.min(112, perRow > 1 ? (width - 2 * edge) / (perRow - 1) - 6 : 112)
+  const maxDevices = input.maxDevices ?? deviceCapacity(width)
 
   const house: FlowNode = {
     id: 'house',
     kind: 'house',
     label: '',
-    watts: isNumber(flows?.house) ? flows.house : null,
+    watts: isNumber(flows?.house) ? Math.max(0, flows.house) : null,
     stale: !isNumber(flows?.house),
     x: width / 2,
     y: midY,
-    maxChars: 12
+    maxChars: 12,
+    r: NODE_RADIUS
   }
   nodes.push(house)
 
@@ -163,11 +229,12 @@ export function layoutFlows(input: FlowInput): FlowLayout {
       id: 'pv',
       kind: 'pv',
       label: '',
-      watts: valueOf(flows?.pv),
+      watts: clampSource(flows?.pv),
       stale: !isNumber(flows?.pv),
       x: width / 2,
       y: topY,
-      maxChars: 12
+      maxChars: 12,
+      r: NODE_RADIUS
     }
     nodes.push(pvNode)
   }
@@ -180,7 +247,8 @@ export function layoutFlows(input: FlowInput): FlowLayout {
       stale: !isNumber(flows?.grid),
       x: edge,
       y: midY,
-      maxChars: 12
+      maxChars: 12,
+      r: NODE_RADIUS
     }
     nodes.push(gridNode)
   }
@@ -194,31 +262,77 @@ export function layoutFlows(input: FlowInput): FlowLayout {
       stale: !isNumber(flows?.battery),
       x: width - edge,
       y: midY,
-      maxChars: 12
+      maxChars: 12,
+      r: NODE_RADIUS
     }
     nodes.push(batteryNode)
   }
 
-  consumers.forEach((consumer, index) => {
-    const row = Math.floor(index / perRow)
-    const inRow = Math.min(perRow, consumers.length - row * perRow)
-    const x = rowPositions(inRow, width, edge)[index - row * perRow]
+  const entries = consumers.map((consumer) => {
     const flow = byId.get(consumer.id)
-    nodes.push({
-      id: `consumer:${consumer.id}`,
-      kind: 'consumer',
+    return {
+      id: consumer.id,
       label: consumer.label || flow?.label || consumer.id,
-      watts: valueOf(flow?.watts),
+      value: valueOf(flow?.watts),
       stale: !flow || flow.stale || !isNumber(flow.watts),
-      x,
-      y: firstConsumerY + row * rowStep,
-      participantId: consumer.id,
-      profileType: consumer.profileType,
-      controlItemName: consumer.controlItemName,
-      itemName: consumer.itemName,
-      maxChars: captionChars(captionPx)
+      consumer
+    }
+  })
+  const groups = groupDevices(entries, maxDevices, input.minValue ?? MIN_DEVICE_VALUE)
+  const others: FlowOther[] = groups.others.map((e) => ({
+    id: e.id,
+    label: e.label,
+    watts: e.value,
+    stale: e.stale,
+    participantId: e.consumer.id,
+    profileType: e.consumer.profileType,
+    controlItemName: e.consumer.controlItemName,
+    itemName: e.consumer.itemName
+  }))
+
+  // one row of bubbles under a bus: the bubbles shrink with their number, and spread at most so far apart
+  const bubbles = groups.shown.length + (others.length ? 1 : 0)
+  const spacing = bubbles ? Math.min(MAX_DEVICE_SPACING, width / bubbles) : 0
+  const radius = Math.max(18, Math.min(NODE_RADIUS - 6, Math.floor(spacing / 2) - 6))
+  const busY = midY + NODE_RADIUS + 50
+  const deviceY = busY + 30 + radius
+  const startX = (width - spacing * bubbles) / 2 + spacing / 2
+  const captionWidth = Math.max(40, Math.floor(spacing) - 4)
+  const place = (index: number) => Math.round((startX + index * spacing) * 10) / 10
+
+  groups.shown.forEach((entry, index) => {
+    nodes.push({
+      id: `consumer:${entry.id}`,
+      kind: 'consumer',
+      label: entry.label,
+      watts: entry.value,
+      stale: entry.stale,
+      x: place(index),
+      y: deviceY,
+      participantId: entry.consumer.id,
+      profileType: entry.consumer.profileType,
+      controlItemName: entry.consumer.controlItemName,
+      itemName: entry.consumer.itemName,
+      maxChars: captionChars(captionWidth),
+      r: radius,
+      captionWidth
     })
   })
+  if (others.length) {
+    nodes.push({
+      id: 'other',
+      kind: 'other',
+      label: '',
+      watts: groups.otherValue,
+      stale: false,
+      x: place(groups.shown.length),
+      y: deviceY,
+      maxChars: captionChars(captionWidth),
+      r: radius,
+      captionWidth,
+      count: others.length
+    })
+  }
 
   const magnitudes = nodes.map((n) => Math.abs(n.watts ?? 0))
   const maxWatts = Math.max(1000, ...magnitudes)
@@ -241,12 +355,41 @@ export function layoutFlows(input: FlowInput): FlowLayout {
   addLink('pv', pvNode, house, pvNode?.watts ?? null)
   addLink('grid', house, gridNode, gridNode?.watts ?? null)
   addLink('battery', house, batteryNode, batteryNode?.watts ?? null)
+  // devices hang from one trunk and a horizontal bus by short drops, so no line ever crosses another
+  const minValue = input.minValue ?? MIN_DEVICE_VALUE
+  const trunkTop = round(midY + NODE_RADIUS)
+  const drops: FlowLink[] = []
   for (const node of nodes) {
-    if (node.kind === 'consumer') addLink(node.id, house, node, node.watts)
+    if ((node.kind !== 'consumer' && node.kind !== 'other') || !isNumber(node.watts) || node.watts <= minValue) continue
+    drops.push({
+      id: node.id,
+      from: house.id,
+      to: node.id,
+      watts: node.watts,
+      path: `M ${node.x} ${busY} V ${round(node.y - node.r)}`,
+      width: strokeWidth(node.watts, maxWatts),
+      duration: flowDuration(node.watts, maxWatts)
+    })
+  }
+  links.push(...drops)
+  let bus: FlowLayout['bus'] = null
+  if (drops.length) {
+    const xOf = (d: FlowLink) => nodes.find((n) => n.id === d.to)?.x ?? house.x
+    const sumOf = (list: FlowLink[]) => list.reduce((total, d) => total + d.watts, 0)
+    const part = (path: string, list: FlowLink[]) => ({
+      path,
+      width: strokeWidth(sumOf(list), maxWatts),
+      duration: flowDuration(sumOf(list), maxWatts)
+    })
+    bus = [part(`M ${house.x} ${trunkTop} V ${busY}`, drops)]
+    const left = drops.filter((d) => xOf(d) < house.x - 1)
+    const right = drops.filter((d) => xOf(d) > house.x + 1)
+    if (left.length) bus.push(part(`M ${house.x} ${busY} H ${Math.min(...left.map(xOf))}`, left))
+    if (right.length) bus.push(part(`M ${house.x} ${busY} H ${Math.max(...right.map(xOf))}`, right))
   }
 
-  const height = consumers.length ? firstConsumerY + (consumerRows - 1) * rowStep + NODE_RADIUS + 52 : midY + NODE_RADIUS + 52
-  return { width, height, nodes, links }
+  const height = bubbles ? deviceY + radius + 6 + (others.length ? 58 : 44) : midY + NODE_RADIUS + 52
+  return { width, height, nodes, links, bus, others }
 }
 
 /** Mean state of charge of the batteries that report one, or null. */

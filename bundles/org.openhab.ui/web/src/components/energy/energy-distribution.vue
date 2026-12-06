@@ -90,6 +90,8 @@ import { distributionFigures, formatKwh } from '@/js/energy/history-transform'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
 
 const WH = 1000
+// the diagram folds what does not fit into its own bubble, so it gets every device
+const ALL_DEVICES = 999
 
 /** The energy of a period drawn with the flow diagram of the live view: kWh instead of watts. */
 export default {
@@ -103,7 +105,7 @@ export default {
   },
   computed: {
     figures() {
-      return distributionFigures(this.history, this.topDevices)
+      return distributionFigures(this.history, ALL_DEVICES)
     },
     participants() {
       const f = this.figures

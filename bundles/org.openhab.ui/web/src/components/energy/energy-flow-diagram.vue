@@ -6,6 +6,10 @@
       :aria-label="$t('energy.flow.title')"
       preserveAspectRatio="xMidYMid meet">
       <g class="energy-links">
+        <g v-for="(part, index) in layout.bus || []" :key="'bus' + index" class="energy-link link-consumer">
+          <path :d="part.path" class="energy-link-base" :stroke-width="part.width" />
+          <path :d="part.path" class="energy-link-flow" :stroke-width="part.width" :style="{ animationDuration: part.duration + 's' }" />
+        </g>
         <g v-for="link in layout.links" :key="link.id" :class="['energy-link', linkClass(link)]">
           <path :d="link.path" class="energy-link-base" :stroke-width="link.width" />
           <path :d="link.path" class="energy-link-flow" :stroke-width="link.width" :style="{ animationDuration: link.duration + 's' }" />
@@ -18,13 +22,14 @@
         :transform="`translate(${node.x} ${node.y})`"
         :role="isClickable(node) ? 'button' : undefined"
         :aria-label="isClickable(node) ? titleOf(node) : undefined"
+        :aria-expanded="node.kind === 'other' ? String(expanded) : undefined"
         :tabindex="isClickable(node) ? 0 : undefined"
         @click="select(node)"
         @keydown.enter.prevent="select(node)"
         @keydown.space.prevent="select(node)">
         <title>{{ titleOf(node) }}</title>
-        <circle class="energy-node-disc" :r="radius" />
-        <g class="energy-node-icon" transform="translate(-10 -30) scale(0.83)">
+        <circle class="energy-node-disc" :r="node.r" />
+        <g v-if="!isDevice(node)" class="energy-node-icon" transform="translate(-10 -30) scale(0.83)">
           <template v-if="node.kind === 'pv'">
             <circle cx="12" cy="12" r="4.5" />
             <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1" />
@@ -44,20 +49,56 @@
             <path d="M12 3v8M6.7 6.6a8 8 0 1 0 10.6 0" />
           </template>
         </g>
-        <text class="energy-node-watts" :y="unit === 'energy' ? 13 : 15" text-anchor="middle">{{ wattsText(node) }}</text>
-        <text v-if="unit === 'energy' && !(node.stale && node.watts === null)" class="energy-node-unit" y="26" text-anchor="middle">
+        <text
+          class="energy-node-watts"
+          :class="{ 'device-watts': isDevice(node) }"
+          :y="isDevice(node) ? (unit === 'energy' ? 1 : 5) : unit === 'energy' ? 13 : 15"
+          text-anchor="middle">
+          {{ wattsText(node) }}
+        </text>
+        <text
+          v-if="unit === 'energy' && !(node.stale && node.watts === null)"
+          class="energy-node-unit"
+          :y="isDevice(node) ? 14 : 26"
+          text-anchor="middle">
           kWh
         </text>
-        <text class="energy-node-label" :y="node.kind === 'pv' ? -(radius + 10) : radius + 16" text-anchor="middle">
-          {{ labelOf(node) }}
-        </text>
-        <text v-if="subText(node)" class="energy-node-sub" :y="radius + 32" text-anchor="middle">{{ subText(node) }}</text>
-        <g v-if="chipOf(node)" class="energy-node-chip" :transform="`translate(0 ${radius + 24})`">
-          <rect :x="-chipWidth(node) / 2" y="0" :width="chipWidth(node)" height="18" rx="9" />
-          <text y="15" text-anchor="middle">{{ chipOf(node) }}</text>
-        </g>
+        <foreignObject
+          v-if="isDevice(node)"
+          class="energy-node-caption"
+          :x="-node.captionWidth / 2"
+          :y="node.r + 5"
+          :width="node.captionWidth"
+          height="56">
+          <div class="energy-caption-text" :title="titleOf(node)">{{ fullLabel(node) }}</div>
+          <div v-if="subText(node)" class="energy-caption-sub">{{ subText(node) }}</div>
+        </foreignObject>
+        <template v-else>
+          <text
+            class="energy-node-label"
+            :x="node.kind === 'house' && layout.bus ? 7 : 0"
+            :y="node.kind === 'pv' ? -(node.r + 10) : node.r + 16"
+            :text-anchor="node.kind === 'house' && layout.bus ? 'start' : 'middle'">
+            {{ labelOf(node) }}
+          </text>
+          <text v-if="subText(node)" class="energy-node-sub" :y="node.r + 32" text-anchor="middle">{{ subText(node) }}</text>
+        </template>
       </g>
     </svg>
+    <ul v-if="expanded && layout.others.length" class="energy-flow-others">
+      <li
+        v-for="other in layout.others"
+        :key="other.id"
+        :class="{ clickable: selectable && (other.controlItemName || other.itemName) }"
+        :role="selectable ? 'button' : undefined"
+        :tabindex="selectable ? 0 : undefined"
+        @click="selectOther(other)"
+        @keydown.enter.prevent="selectOther(other)">
+        <span class="energy-other-name" :title="other.label">{{ other.label }}</span>
+        <span class="energy-other-value">{{ otherValue(other) }}</span>
+        <span class="energy-other-chip">{{ otherChip(other) }}</span>
+      </li>
+    </ul>
   </div>
 </template>
 
@@ -87,6 +128,12 @@
       --node-color var(--energy-house)
     &.node-consumer
       --node-color var(--energy-consumer)
+    &.node-other
+      --node-color var(--energy-consumer)
+      .energy-node-disc
+        stroke-dasharray 5 4
+    &.node-other.node-idle .energy-node-disc
+      stroke-dasharray 3 4
     &.node-grid-import
       --node-color var(--energy-import)
     &.node-grid-export
@@ -114,6 +161,58 @@
       cursor pointer
       &:hover .energy-node-disc, &:focus-visible .energy-node-disc
         stroke-width 4
+  .energy-node-watts.device-watts
+    font-size 12px
+  .energy-node-caption
+    overflow visible
+    pointer-events none
+  .energy-caption-text
+    font-size 12px
+    line-height 14px
+    text-align center
+    color var(--f7-text-color)
+    overflow hidden
+    display -webkit-box
+    -webkit-box-orient vertical
+    -webkit-line-clamp 2
+    line-clamp 2
+    overflow-wrap anywhere
+    hyphens auto
+  .energy-caption-sub
+    font-size 11px
+    line-height 14px
+    text-align center
+    white-space nowrap
+    color var(--f7-list-item-footer-text-color)
+  .energy-flow-others
+    list-style none
+    margin 4px 0 0
+    padding 6px 10px
+    border-radius var(--f7-card-border-radius)
+    background var(--f7-page-bg-color)
+    font-size 13px
+    li
+      display flex
+      align-items baseline
+      gap 8px
+      padding 3px 0
+      &.clickable
+        cursor pointer
+    .energy-other-name
+      flex 1
+      min-width 0
+      overflow hidden
+      text-overflow ellipsis
+      white-space nowrap
+    .energy-other-value
+      font-variant-numeric tabular-nums
+      font-weight 500
+    .energy-other-chip
+      min-width 3.2em
+      text-align right
+      font-size 11px
+      font-weight 600
+      color var(--energy-consumer)
   .energy-node-unit
     font-size 10px
     fill var(--f7-list-item-footer-text-color)
@@ -175,7 +274,7 @@
 </style>
 
 <script>
-import { NODE_RADIUS, consumerChip, layoutFlows, truncate } from '@/js/energy/energy-flow'
+import { consumerChip, layoutFlows, MIN_DEVICE_VALUE, truncate } from '@/js/energy/energy-flow'
 import { batteryDirection, formatPower, gridDirection } from '@/js/energy/energy-format'
 import { formatKwh } from '@/js/energy/history-transform'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
@@ -194,15 +293,23 @@ export default {
     /** `power` reads the values as watts; `energy` reads them as watt-hours of a period and shows kWh. */
     unit: { type: String, default: 'power' },
     /** Energy only: the two directions of grid and battery as `{ in, out }` in Wh, shown instead of their net. */
-    splits: { type: Object, default: null }
+    splits: { type: Object, default: null },
+    /** Most devices drawn on their own; the rest fold into one bubble. Null picks 6, or 4 on a phone. */
+    maxDevices: { type: Number, default: null }
   },
   emits: ['select'],
   data() {
-    return { radius: NODE_RADIUS, width: 360, observer: null }
+    return { width: 360, observer: null, expanded: false }
   },
   computed: {
     layout() {
-      return layoutFlows({ flows: this.flows, participants: this.participants, width: this.width })
+      return layoutFlows({
+        flows: this.flows,
+        participants: this.participants,
+        width: this.width,
+        minValue: MIN_DEVICE_VALUE,
+        maxDevices: this.maxDevices ?? undefined
+      })
     }
   },
   mounted() {
@@ -237,6 +344,7 @@ export default {
         return direction === 'idle' ? 'node-idle' : `node-grid-${direction}`
       }
       if (node.stale && node.watts === null) return 'node-idle'
+      if (node.kind === 'other') return `node-other ${node.watts > MIN_DEVICE_VALUE ? 'node-consumer' : 'node-idle'}`
       return `node-${node.kind}`
     },
     linkClass(link) {
@@ -261,6 +369,7 @@ export default {
         const names = node.kind === 'grid' ? ['bought', 'sold'] : ['charged', 'discharged']
         return this.$t('energy.flow.' + names[split.out > split.in ? 1 : 0])
       }
+      if (node.kind === 'other') return this.$t('energy.flow.more', { count: node.count })
       if (node.kind === 'grid') {
         const direction = gridDirection(node.watts)
         return direction === 'idle' ? '' : this.$t(`energy.flow.${direction}`)
@@ -274,14 +383,28 @@ export default {
       }
       return ''
     },
+    isDevice(node) {
+      return node.kind === 'consumer' || node.kind === 'other'
+    },
     fullLabel(node) {
+      if (node.kind === 'other') return this.$t('energy.flow.other')
       return node.kind === 'consumer' ? node.label : this.$t(`energy.flow.${node.kind}`)
+    },
+    otherValue(other) {
+      return other.stale && other.watts === null ? '–' : this.power(Math.max(0, other.watts ?? 0))
+    },
+    otherChip(other) {
+      return this.unit === 'energy' ? '' : consumerChip(this.states[other.participantId], other.profileType)
+    },
+    selectOther(other) {
+      if (this.selectable && (other.controlItemName || other.itemName)) this.$emit('select', other)
     },
     labelOf(node) {
       return truncate(this.fullLabel(node), node.maxChars)
     },
     titleOf(node) {
-      return [this.fullLabel(node), node.kind === 'consumer' ? this.chipOf(node) : this.subText(node)].filter(Boolean).join(' · ')
+      const extra = node.kind === 'consumer' ? this.chipOf(node) : this.subText(node)
+      return [this.fullLabel(node), node.kind === 'other' ? `${extra} · ${this.wattsText(node)}` : extra].filter(Boolean).join(' · ')
     },
     chipOf(node) {
       if (node.kind !== 'consumer') return ''
@@ -291,10 +414,11 @@ export default {
       return this.chipOf(node).length * 6.8 + 16
     },
     isClickable(node) {
-      return this.selectable && node.kind === 'consumer'
+      return node.kind === 'other' || (this.selectable && node.kind === 'consumer')
     },
     select(node) {
-      if (this.isClickable(node)) this.$emit('select', node)
+      if (node.kind === 'other') this.expanded = !this.expanded
+      else if (this.isClickable(node)) this.$emit('select', node)
     }
   }
 }

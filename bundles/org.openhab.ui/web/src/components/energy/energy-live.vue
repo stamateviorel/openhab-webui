@@ -136,7 +136,7 @@ export default {
           id: 'pv',
           tone: 'pv',
           caption: this.$t('energy.kpi.solar'),
-          value: power(flows.pv),
+          value: power(Math.max(0, flows.pv)),
           sub: isNumber(flows.pv) && flows.pv >= 10 ? this.$t('energy.kpi.producing') : this.$t('energy.kpi.idle')
         })
       }
