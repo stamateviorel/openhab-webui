@@ -46,6 +46,7 @@
         <f7-col :class="!addonsLoaded || (addonsLoaded && addonsInstalled.length > 0) ? 'settings-col' : ''" width="100" medium="50">
           <group-box v-show="servicesLoaded" :title="$t('settings.groups.system-settings')">
             <f7-list class="search-list no-margin-top">
+              <f7-list-item v-if="energyServicesAvailable" link="energy/" :title="$t('settings.energy.title')" />
               <f7-list-item
                 v-for="service in systemSettings"
                 v-show="!service.hidden"
@@ -161,6 +162,7 @@ export default {
       persistenceAddonsInstalled: [],
       addonsServices: [],
       systemServices: [],
+      energyServicesAvailable: false,
 
       inboxCount: '',
       thingsCount: '',
@@ -231,7 +233,11 @@ export default {
           this.systemServices = data
             .filter((s) => s.category === 'system' && s.id !== 'org.openhab.persistence')
             .sort((s1, s2) => this.sortByLabel(s1, s2))
-          this.addonsServices = data.filter((s) => s.category !== 'system').sort((s1, s2) => this.sortByLabel(s1, s2))
+          // energy services are configured on the Energy page, not in the add-on list
+          this.energyServicesAvailable = data.some((s) => s.category === 'energy')
+          this.addonsServices = data
+            .filter((s) => s.category !== 'system' && s.category !== 'energy')
+            .sort((s1, s2) => this.sortByLabel(s1, s2))
           this.servicesLoaded = true
         })
       }

@@ -13,6 +13,8 @@ const ChatPage = () => import(/* webpackChunkName: "chat" */ '@/pages/chat/chat-
 
 const SettingsMenuPage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/settings/menu/settings-menu.vue')
 const ServiceSettingsPage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/settings/services/service-settings.vue')
+const EnergySettingsPage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/settings/energy/energy-settings.vue')
+const EnergySetupPage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/settings/energy/energy-setup.vue')
 const AddonsConfigureBindingPage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/addons/addon-config.vue')
 const AddonsStorePage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/addons/addons-store.vue')
 const AddonDetailsPage = () => import(/* webpackChunkName: "admin-base" */ '@/pages/addons/addon-details.vue')
@@ -543,6 +545,17 @@ export default [
             async: loadAsync(AddonsConfigureBindingPage)
           }
         ]
+      },
+      {
+        path: 'energy/',
+        beforeEnter: [enforceAdminForRoute],
+        async: loadAsync(EnergySettingsPage)
+      },
+      {
+        path: 'energy/setup',
+        beforeEnter: [enforceAdminForRoute],
+        beforeLeave: [checkDirtyBeforeLeave],
+        async: loadAsync(EnergySetupPage)
       },
       {
         path: 'services/:serviceId',
