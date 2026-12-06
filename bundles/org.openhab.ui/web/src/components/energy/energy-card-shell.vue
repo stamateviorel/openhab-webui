@@ -20,6 +20,7 @@
     align-items center
     gap 8px
     font-weight 600
+    font-size 15px
     min-height 0
   .energy-card-title
     min-width 0

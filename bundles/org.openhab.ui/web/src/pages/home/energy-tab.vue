@@ -51,9 +51,13 @@
         </template>
       </oh-energy-period-card>
 
-      <energy-overview v-if="showOverview" class="energy-area-full energy-overview-card" />
+      <energy-overview v-if="showOverview" class="energy-overview-card energy-chart-card" />
+      <oh-energy-usage-card
+        v-else-if="showUsage"
+        class="energy-usage-card energy-chart-card"
+        :context="widgetContext('oh-energy-usage-card')" />
 
-      <f7-card class="energy-area-full energy-hero">
+      <f7-card class="energy-hero" :class="{ 'energy-area-full': !hasChart, 'energy-hero-beside': hasChart }">
         <f7-card-header class="energy-card-header">
           <span>{{ $t('energy.page.live') }}</span>
           <f7-segmented strong tag="p" class="energy-hero-switch">
@@ -69,7 +73,7 @@
         </f7-card-content>
       </f7-card>
 
-      <f7-card class="energy-area-full energy-tiles-card">
+      <f7-card class="energy-tiles-card">
         <f7-card-header class="energy-card-header">
           <span>{{ tilesHeading }}</span>
         </f7-card-header>
@@ -85,7 +89,7 @@
         </f7-card-content>
       </f7-card>
 
-      <f7-card v-if="showLive" class="energy-area-full energy-timeline-card">
+      <f7-card v-if="showLive" class="energy-timeline-card">
         <f7-card-header class="energy-card-header">
           <span>{{ $t('energy.page.timeline.title') }}</span>
         </f7-card-header>
@@ -111,8 +115,12 @@
         </f7-button>
       </div>
 
-      <template v-if="detailsOpen">
-        <div v-for="(segment, index) in segments" :key="index" :class="segment.wide ? 'energy-area-full' : 'energy-columns'">
+      <template v-if="detailsOpen || wide">
+        <div
+          v-for="(segment, index) in segments"
+          :key="index"
+          class="energy-details"
+          :class="segment.wide ? 'energy-area-full' : 'energy-columns'">
           <template v-for="card in segment.cards" :key="card.id">
             <component :is="widgets[card.widget]" v-if="card.widget" :context="widgetContext(card.widget)" />
 
@@ -128,7 +136,7 @@
           </template>
         </div>
 
-        <f7-block v-if="!cards.length" class="energy-area-full text-align-center energy-none">
+        <f7-block v-if="!cards.length" class="energy-area-full text-align-center energy-none energy-details">
           {{ $t('energy.dashboard.none') }}
         </f7-block>
       </template>
@@ -149,27 +157,43 @@
   .energy-grid
     display grid
     grid-template-columns minmax(0, 1fr)
-    gap 0 16px
+    gap 8px
     align-items start
-    max-width 1400px
+    max-width 1800px
     margin 0 auto
-    padding 0 var(--f7-block-padding-horizontal, 16px) 24px
+    padding 0 var(--f7-block-padding-horizontal, 16px) 16px
     padding-left calc(var(--f7-block-padding-horizontal, 16px) + var(--f7-safe-area-left))
     padding-right calc(var(--f7-block-padding-horizontal, 16px) + var(--f7-safe-area-right))
+    > *
+      min-width 0
     .card
-      margin-left 0
-      margin-right 0
+      margin 0
+      box-sizing border-box
+    .card-header
+      min-height 0
+      padding 8px 12px
+      font-size 15px
+    .card-content-padding, .card-content.padding
+      padding 12px
+    // the order of a phone: the sentence, the period, the chart, the picture, the figures, what it did, the details
+    .energy-status-card
+      order 1
+    .energy-period-card
+      order 2
+    .energy-chart-card
+      order 3
+    .energy-hero
+      order 4
+    .energy-tiles-card
+      order 5
+    .energy-timeline-card
+      order 6
+    .energy-details-toggle
+      order 7
+    .energy-details
+      order 8
   .energy-area-full
     grid-column 1 / -1
-    min-width 0
-  .energy-columns
-    grid-column 1 / -1
-  .energy-period-card, .energy-overview-card
-    margin-bottom 16px
-    .energy-edit-button
-      white-space nowrap
-      .icon
-        margin-right 6px
   .energy-period-warnings
     font-size 12px
     color var(--f7-list-item-footer-text-color)
@@ -182,13 +206,15 @@
     ul
       margin 6px 0 0
       padding-left 20px
-  // every card of a run fills the columns top to bottom, so none leaves a hole beside a taller one
+  .energy-period-card .energy-edit-button
+    white-space nowrap
+    .icon
+      margin-right 6px
+  // on a phone the cards of a run follow each other, on a tablet and wider they are cells of the grid
   .energy-columns
-    column-count 1
-    column-gap 16px
+    display block
     > *
-      break-inside avoid
-      margin 0 0 16px
+      margin 0 0 8px
       display block
       width 100%
       box-sizing border-box
@@ -201,12 +227,6 @@
     text-align center
     font-size 14px
     color var(--f7-list-item-footer-text-color)
-  @media (min-width 768px)
-    .energy-columns
-      column-count 2
-  @media (min-width 1280px)
-    .energy-columns
-      column-count 3
   .energy-status-card
     --manager-color var(--f7-color-blue)
     border-left 4px solid var(--manager-color)
@@ -219,15 +239,16 @@
     &.manager-notConnected
       --manager-color var(--f7-color-orange)
   .energy-status-sentence
-    margin 0 0 10px
-    font-size 28px
-    line-height 1.2
+    margin 0 0 6px
+    font-size 18px
+    line-height 1.25
     font-weight 600
   .energy-manager-line
     display flex
     flex-wrap wrap
     align-items center
-    gap 8px 12px
+    gap 4px 10px
+    font-size 14px
     color var(--f7-list-item-footer-text-color)
     .icon
       color var(--manager-color)
@@ -236,8 +257,8 @@
   .energy-chips
     display flex
     flex-wrap wrap
-    gap 8px
-    margin-top 12px
+    gap 6px
+    margin-top 8px
   .energy-hero
     .energy-card-header
       flex-wrap wrap
@@ -246,19 +267,20 @@
       margin 0
       flex none
       .button
-        padding 0 14px
+        padding 0 8px
+        font-size 12px
         white-space nowrap
         text-overflow clip
     .energy-flow
-      max-width 760px
+      max-width 520px
       margin 0 auto
   .energy-tiles
     display grid
     grid-template-columns repeat(2, minmax(0, 1fr))
-    gap 10px
+    gap 8px
   .energy-tile
     --tile-color var(--f7-color-gray)
-    padding 12px 14px
+    padding 8px 10px
     border-radius var(--f7-card-border-radius)
     background var(--f7-page-bg-color)
     border-left 4px solid var(--tile-color)
@@ -272,22 +294,18 @@
     &.tile-own
       --tile-color var(--f7-color-teal)
   .energy-tile-caption
-    font-size 14px
+    font-size 13px
     color var(--f7-list-item-footer-text-color)
   .energy-tile-value
-    font-size 26px
-    line-height 1.25
+    font-size 20px
+    line-height 1.2
     font-weight 600
+    white-space nowrap
     font-variant-numeric tabular-nums
   .energy-tile-sub
     min-height 1.3em
-    font-size 13px
+    font-size 12px
     color var(--f7-list-item-footer-text-color)
-  @media (min-width 768px)
-    .energy-tiles
-      grid-template-columns repeat(auto-fit, minmax(160px, 1fr))
-    .energy-status-sentence
-      font-size 34px
   .energy-timeline
     list-style none
     margin 0
@@ -295,9 +313,9 @@
     li
       display flex
       align-items flex-start
-      gap 10px
-      padding 8px 0
-      font-size 15px
+      gap 8px
+      padding 6px 0
+      font-size 14px
       & + li
         border-top 1px solid var(--f7-list-item-border-color, var(--f7-list-border-color))
       .icon
@@ -310,15 +328,80 @@
     .energy-timeline-text
       min-width 0
   .energy-timeline-note
-    margin-top 8px
+    margin-top 6px
     font-size 12px
   .energy-details-toggle
-    margin 0 0 16px
     .button
       width fit-content
       margin 0 auto
       .icon
         margin-left 6px
+  // a tablet: two columns
+  @media (min-width 768px)
+    .energy-grid
+      grid-template-columns repeat(2, minmax(0, 1fr))
+      gap 12px
+      align-items stretch
+    .energy-status-sentence
+      font-size 20px
+    .energy-tiles
+      grid-template-columns repeat(auto-fit, minmax(120px, 1fr))
+    .energy-details-toggle
+      display none
+    // the cards of a run are cells of the grid
+    .energy-columns
+      display contents
+      > *
+        margin 0
+        width auto
+        order 8
+    .energy-hero-beside, .energy-chart-card
+      grid-column span 1
+    .energy-hero-beside
+      order 4
+    .energy-chart-card
+      order 3
+  // a wide screen: twelve columns, the sentence and figures on top, the picture and the chart side by side, three cards below
+  @media (min-width 1280px)
+    .energy-grid
+      grid-template-columns repeat(12, minmax(0, 1fr))
+      .energy-status-card
+        grid-column span 5
+        order 1
+      .energy-tiles-card
+        grid-column span 7
+        order 2
+      .energy-period-card
+        order 3
+      .energy-hero-beside
+        grid-column span 5
+        order 4
+      .energy-chart-card
+        grid-column span 7
+        order 5
+      .energy-timeline-card
+        grid-column span 4
+        order 6
+    .energy-status-sentence
+      font-size 22px
+    .energy-columns > *
+      grid-column span 4
+  @media (min-width 768px) and (max-width 1279px)
+    .energy-grid
+      .energy-status-card, .energy-tiles-card
+        grid-column span 1
+      .energy-status-card
+        order 1
+      .energy-tiles-card
+        order 2
+      .energy-period-card
+        order 3
+      .energy-hero-beside
+        order 4
+      .energy-chart-card
+        order 5
+      .energy-timeline-card
+        order 6
 </style>
 
 <script>
@@ -376,7 +459,15 @@ const MANAGER_ICONS = {
  * the figures of the period and what the energy manager did. The charts the administrator chose follow under "More details".
  */
 export default {
-  components: { EnergyDashboardEditor, EnergyDecisions, EnergyDistribution, EnergyHistoryState, EnergyLive, EnergyOverview },
+  components: {
+    OhEnergyUsageCard,
+    EnergyDashboardEditor,
+    EnergyDecisions,
+    EnergyDistribution,
+    EnergyHistoryState,
+    EnergyLive,
+    EnergyOverview
+  },
   props: {
     /** The home page context, whose `store` tracks Item states. */
     context: Object,
@@ -403,6 +494,9 @@ export default {
       saving: false,
       warningsOpen: false,
       detailsOpen: false,
+      // from a tablet on the details are always shown, in the grid
+      wide: window.matchMedia('(min-width: 768px)').matches,
+      wideCleanup: null,
       heroMode: 'now',
       engineConfig: null,
       levelConfig: null
@@ -497,10 +591,20 @@ export default {
     },
     // the usage chart is the main picture of every period but the live day, so it is not repeated under "More details"
     showOverview() {
-      return !this.showLive && this.cards.some((card) => card.id === 'usage')
+      return !this.showLive && this.hasUsage
+    },
+    // the live day shows the usage chart beside the live picture rather than among the details
+    showUsage() {
+      return this.showLive && this.hasUsage
+    },
+    hasUsage() {
+      return this.cards.some((card) => card.id === 'usage')
+    },
+    hasChart() {
+      return this.hasUsage
     },
     detailCards() {
-      return this.showOverview ? this.cards.filter((card) => card.id !== 'usage') : this.cards
+      return this.cards.filter((card) => card.id !== 'usage')
     },
     segments() {
       const segments = []
@@ -553,6 +657,9 @@ export default {
     }
   },
   mounted() {
+    const query = window.matchMedia('(min-width: 768px)')
+    query.addEventListener('change', this.onWide)
+    this.wideCleanup = () => query.removeEventListener('change', this.onWide)
     acquireLive()
     void this.loadSettings()
     // a tab kept open overnight shows the new day as soon as it is back
@@ -560,11 +667,15 @@ export default {
     this.clockTimer = setInterval(() => (this.now = Date.now()), 15000)
   },
   beforeUnmount() {
+    this.wideCleanup?.()
     clearInterval(this.clockTimer)
     releaseLive()
   },
   methods: {
     canFixSink,
+    onWide(event) {
+      this.wide = event.matches
+    },
     async loadSettings() {
       if (!this.isAdmin) return
       const engine = await getEnergyConfig('org.openhab.core.energy')

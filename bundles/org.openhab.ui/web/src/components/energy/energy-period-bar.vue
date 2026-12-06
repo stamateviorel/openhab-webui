@@ -36,12 +36,12 @@
   grid-template-columns minmax(0, 1fr) auto
   grid-template-areas "kinds actions" "nav nav" "footer footer"
   align-items center
-  gap 12px
+  gap 8px
   .energy-period-kinds
     grid-area kinds
     width 100%
     .button
-      font-size 14px
+      font-size 13px
   .energy-period-actions
     grid-area actions
     display flex
@@ -58,7 +58,7 @@
     flex 1
     min-width 0
     text-align center
-    font-size 15px
+    font-size 14px
     line-height 1.25
     font-weight 600
   .energy-period-today
@@ -68,10 +68,10 @@
   .energy-period-bar
     grid-template-columns auto minmax(0, 1fr) auto
     grid-template-areas "kinds nav actions" "footer footer footer"
-    column-gap 24px
+    column-gap 16px
     .energy-period-kinds
       width auto
-      min-width 320px
+      min-width 260px
     .energy-period-nav
       justify-self center
       width 100%

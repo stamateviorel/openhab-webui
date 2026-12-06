@@ -30,7 +30,7 @@
     text-align center
     color var(--f7-list-item-footer-text-color)
   .energy-flow
-    max-width 560px
+    max-width 520px
   .energy-kpis
     display grid
     grid-template-columns repeat(2, minmax(0, 1fr))

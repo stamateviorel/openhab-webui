@@ -39,16 +39,16 @@
 <style lang="stylus">
 .energy-overview
   .energy-overview-sentence
-    margin 0 0 4px
-    font-size 20px
+    margin 0 0 2px
+    font-size 16px
     line-height 1.3
     font-weight 600
   .energy-overview-change
     display flex
     align-items center
     gap 6px
-    margin 0 0 8px
-    font-size 15px
+    margin 0 0 6px
+    font-size 14px
     color var(--f7-list-item-footer-text-color)
     &.change-less .icon
       color var(--f7-color-green)
@@ -60,7 +60,7 @@
     align-items center
     justify-content space-between
     gap 8px 16px
-    margin 8px 0 4px
+    margin 4px 0 2px
   .energy-overview-mode
     width 180px
     margin 0
@@ -72,7 +72,7 @@
     cursor pointer
 @media (min-width 768px)
   .energy-overview .energy-overview-sentence
-    font-size 24px
+    font-size 18px
 </style>
 
 <script>
