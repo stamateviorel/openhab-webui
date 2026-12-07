@@ -35,7 +35,7 @@ import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 
 import 'echarts/theme/dark.js'
 import VChart from 'vue-echarts'
 
-import { ENERGY_COLORS, baseChartOption, legendRows, legendTop, useChartTheme } from '@/js/energy/dashboard-chart'
+import { ENERGY_COLORS, baseChartOption, legendRows, legendTop, useChartTheme, useFirstDrawAnimation } from '@/js/energy/dashboard-chart'
 import { setSharedPeriod } from '@/js/energy/dashboard-period'
 import { bucketFigures, drillTarget, tooltipLines } from '@/js/energy/history-insight'
 import { firstDayOfWeek } from '@/js/energy/history-period'
@@ -73,7 +73,7 @@ export default {
     drill: { type: Boolean, default: false }
   },
   setup() {
-    return { theme: useChartTheme() }
+    return { theme: useChartTheme(), animate: useFirstDrawAnimation() }
   },
   data() {
     return { width: 360, observer: null }
@@ -122,7 +122,7 @@ export default {
       const cost = this.mode === 'cost'
       const chosen = cost ? [] : SERIES.filter((s) => this.series.includes(s.id))
       const legendNames = chosen.map((s) => names(s.id))
-      const base = baseChartOption(this.$t('energy.usage.aria'))
+      const base = baseChartOption(this.$t('energy.usage.aria'), this.animate)
       const series = chosen.map((s) => ({
         name: names(s.id),
         type: 'bar',

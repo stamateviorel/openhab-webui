@@ -1,12 +1,12 @@
 import api from '@/js/openhab/api'
 
 import { historyQuery } from './history-period'
+import { refreshDelay } from './history-refresh'
 import type { EnergyHistory, HistoryResult, PeriodRange } from './history-types'
 
 const CACHE_MS = 30000
 /** A forced read still reuses an answer this young, so cards that refresh together do not each ask. */
 const FRESH_MS = 5000
-const REFRESH_MS = 60000
 const MAX_ENTRIES = 24
 
 interface CacheEntry {
@@ -51,7 +51,8 @@ export function normalizeHistory(data: Partial<EnergyHistory>): EnergyHistory {
     totals: data.totals ?? {},
     consumers: Array.isArray(data.consumers) ? data.consumers : [],
     solarForecast: Array.isArray(data.solarForecast) ? data.solarForecast : null,
-    warnings: Array.isArray(data.warnings) ? data.warnings : []
+    warnings: Array.isArray(data.warnings) ? data.warnings : [],
+    incomplete: data.incomplete === true
   }
 }
 
@@ -102,14 +103,20 @@ export function clearHistoryCache(): void {
 
 interface Subscription {
   listeners: Set<(result: HistoryResult) => void>
-  timer: ReturnType<typeof setInterval>
+  timer: ReturnType<typeof setTimeout> | null
+  incomplete: boolean
+  /** A read was due while the page was in the background. */
+  missed: boolean
+  stop: () => void
 }
 
 const subscriptions = new Map<string, Subscription>()
 
 /**
- * Keeps a period up to date: every minute the history is read again, once per period however many cards watch it, and
- * each listener gets the answer. Returns the function that stops watching.
+ * Keeps a period up to date without anyone noticing: the history is read again at the pace of the period (a day every
+ * minute, a week every five, a month or year every quarter of an hour, every 30 s while the server is still building
+ * it), once per period however many cards watch it. Nothing is read while the page is hidden; one read follows when it
+ * is back. Returns the function that stops watching.
  */
 export function watchEnergyHistory(
   range: PeriodRange,
@@ -119,13 +126,42 @@ export function watchEnergyHistory(
   const key = keyOf(range, serviceId)
   let subscription = subscriptions.get(key)
   if (!subscription) {
-    const created: Subscription = {
-      listeners: new Set(),
-      timer: setInterval(() => {
-        if (document.hidden) return
-        void getEnergyHistory(range, serviceId, true).then((result) => created.listeners.forEach((l) => l(result)))
-      }, REFRESH_MS)
+    const created: Subscription = { listeners: new Set(), timer: null, incomplete: false, missed: false, stop: () => {} }
+    const schedule = () => {
+      created.timer = setTimeout(tick, refreshDelay(range.kind, created.incomplete))
     }
+    const read = async () => {
+      const result = await getEnergyHistory(range, serviceId, true)
+      created.incomplete = !!result.data?.incomplete
+      created.listeners.forEach((l) => l(result))
+    }
+    const tick = async () => {
+      created.timer = null
+      if (document.hidden) created.missed = true
+      else await read()
+      if (subscriptions.get(key) === created) schedule()
+    }
+    const onVisible = () => {
+      if (document.hidden || !created.missed) return
+      created.missed = false
+      if (created.timer) clearTimeout(created.timer)
+      created.timer = null
+      void tick()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    created.stop = () => {
+      if (created.timer) clearTimeout(created.timer)
+      created.timer = null
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+    schedule()
+    // the first answer is shared with the cards that load it; one that is still being built is read again sooner
+    void cache.get(key)?.promise.then((first) => {
+      if (!first.data?.incomplete || created.incomplete || subscriptions.get(key) !== created || !created.timer) return
+      created.incomplete = true
+      clearTimeout(created.timer)
+      schedule()
+    })
     subscriptions.set(key, created)
     subscription = created
   }
@@ -134,7 +170,7 @@ export function watchEnergyHistory(
   return () => {
     mine.listeners.delete(listener)
     if (mine.listeners.size === 0) {
-      clearInterval(mine.timer)
+      mine.stop()
       if (subscriptions.get(key) === mine) subscriptions.delete(key)
     }
   }

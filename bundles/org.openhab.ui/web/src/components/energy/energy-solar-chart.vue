@@ -10,7 +10,7 @@ import { AriaComponent, GridComponent, LegendComponent, TooltipComponent } from 
 import 'echarts/theme/dark.js'
 import VChart from 'vue-echarts'
 
-import { ENERGY_COLORS, baseChartOption, useChartTheme } from '@/js/energy/dashboard-chart'
+import { ENERGY_COLORS, baseChartOption, useChartTheme, useFirstDrawAnimation } from '@/js/energy/dashboard-chart'
 import { formatKwh, solarSeries } from '@/js/energy/history-transform'
 
 use([AriaComponent, CanvasRenderer, BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent])
@@ -26,14 +26,14 @@ export default {
     height: { type: Number, default: 240 }
   },
   setup() {
-    return { theme: useChartTheme() }
+    return { theme: useChartTheme(), animate: useFirstDrawAnimation() }
   },
   computed: {
     data() {
       return solarSeries(this.history, this.kind, this.locale)
     },
     option() {
-      const base = baseChartOption(this.$t('energy.solar.aria'))
+      const base = baseChartOption(this.$t('energy.solar.aria'), this.animate)
       const forecast = this.showForecast && this.data.hasForecast
       const production = this.$t('energy.solar.production')
       const forecastName = this.$t('energy.solar.forecast')

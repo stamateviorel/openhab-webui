@@ -461,6 +461,9 @@ import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
 import { useUserStore } from '@/js/stores/useUserStore'
 import { showConfirmDialog, showToast } from '@/js/dialog-promises'
 
+// the contexts handed to the cards, per page: kept outside the reactive data so that they stay the plain objects the cards compare
+const contextCache = new WeakMap()
+
 const ENGINE_SERVICE_URI = '/rest/services/org.openhab.core.energy/config'
 
 const widgets = {
@@ -736,8 +739,12 @@ export default {
         showToast(this.$t('energy.settings.live.failed', { error: String(e) }))
       }
     },
+    // the same context object for as long as the store is the same: a new one on every redraw reaches the cards as a changed prop
     widgetContext(name) {
-      return { component: { component: name, config: {} }, store: this.context?.store }
+      const store = this.context?.store
+      let cached = contextCache.get(this)
+      if (!cached || cached.store !== store) contextCache.set(this, (cached = { store, contexts: {} }))
+      return (cached.contexts[name] ??= { component: { component: name, config: {} }, store })
     },
     async saveCards(settings, reset = false) {
       this.saving = true

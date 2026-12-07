@@ -3,8 +3,7 @@ import { onBeforeUnmount, ref, watch, type Ref } from 'vue'
 import { getEnergyHistory, watchEnergyHistory } from './history-api'
 import type { EnergyHistory, HistoryFailure, HistoryResult, PeriodRange } from './history-types'
 import { containsNow, isFuture } from './history-period'
-
-const REFRESH_MS = 60000
+import { shouldReplace } from './history-refresh'
 
 export type HistoryProblem = HistoryFailure | 'future' | 'empty'
 
@@ -27,7 +26,12 @@ export function useHistoryData(range: Ref<PeriodRange>, serviceId: () => string 
   let unwatch: (() => void) | null = null
   let generation = 0
 
-  function show(result: HistoryResult) {
+  function show(result: HistoryResult, background: boolean = false) {
+    // a read in the background changes nothing the viewer can see unless the numbers changed
+    if (!shouldReplace(history.value, result, background)) {
+      loading.value = false
+      return
+    }
     if (result.data) {
       history.value = result.data
       problem.value = isEmpty(result.data) ? 'empty' : null
@@ -57,16 +61,17 @@ export function useHistoryData(range: Ref<PeriodRange>, serviceId: () => string 
     if (unwatch) unwatch()
     unwatch = null
     if (!isFuture(range.value) && containsNow(range.value)) {
-      unwatch = watchEnergyHistory(range.value, serviceId() || undefined, show)
+      unwatch = watchEnergyHistory(range.value, serviceId() || undefined, (result) => show(result, true))
     }
   }
 
+  // by what the period is, not by the object: a card given a new settings object every time its page redraws has the same period
   watch(
-    [range, serviceId],
+    () => [range.value.kind, range.value.from.getTime(), range.value.to.getTime(), range.value.interval, serviceId() || ''].join('|'),
     () => {
       loading.value = true
-      follow()
       void load()
+      follow()
     },
     { immediate: true }
   )

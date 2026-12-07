@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { useUIOptionsStore } from '@/js/stores/useUIOptionsStore'
 
@@ -20,9 +20,26 @@ export function useChartTheme() {
   return computed(() => (store.darkMode === 'dark' ? 'dark' : undefined))
 }
 
+/** How long the first draw of a chart may animate; a refresh of the numbers after that changes them in place. */
+export const FIRST_DRAW_MS = 800
+
+/** True while a chart is new. The option of a chart carries it as `animation`, so that later refreshes do not replay it. */
+export function useFirstDrawAnimation() {
+  const animate = ref(true)
+  let timer: ReturnType<typeof setTimeout> | null = null
+  onMounted(() => {
+    timer = setTimeout(() => (animate.value = false), FIRST_DRAW_MS)
+  })
+  onBeforeUnmount(() => {
+    if (timer) clearTimeout(timer)
+  })
+  return animate
+}
+
 /** The axis, grid, tooltip and screen reader settings the bar charts of the cards share; `description` says what the chart shows. */
-export function baseChartOption(description?: string) {
+export function baseChartOption(description?: string, animate: boolean = true) {
   return {
+    animation: animate,
     aria: { enabled: true, label: description ? { description } : undefined },
     backgroundColor: 'transparent',
     animationDuration: 300,

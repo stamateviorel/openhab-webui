@@ -48,6 +48,8 @@ export interface EnergyHistory {
   consumers: HistoryConsumer[]
   solarForecast?: HistorySolarSlot[] | null
   warnings: string[]
+  /** The server is still building rollups for part of the period: the answer is worth asking for again soon. */
+  incomplete?: boolean
 }
 
 export type HistoryFailure = 'unavailable' | 'no-persistence' | 'bad-range' | 'failed'

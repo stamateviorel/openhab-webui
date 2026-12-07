@@ -25,6 +25,7 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 let throttleTimer: ReturnType<typeof setTimeout> | null = null
 let lastFlowsAt = 0
 let lastParticipantsAt = 0
+let lastEventAt = 0
 let source: unknown = null
 let loading: Promise<void> | null = null
 
@@ -56,6 +57,16 @@ async function load(): Promise<void> {
   return loading
 }
 
+/** Whether two readings of the same thing are the same numbers: then nothing is assigned and nothing redraws. */
+export function sameReading(a: unknown, b: unknown): boolean {
+  return a === b || (a != null && b != null && JSON.stringify(a) === JSON.stringify(b))
+}
+
+/** The poll only asks when the event stream has been quiet for two of its intervals; it is a fallback, not the feed. */
+export function pollDue(now: number, lastEvent: number, interval: number = REFRESH_INTERVAL): boolean {
+  return now - lastEvent >= interval * 2
+}
+
 function paused(): boolean {
   return document.hidden
 }
@@ -75,15 +86,17 @@ export async function refreshFlows(): Promise<void> {
   }
   lastFlowsAt = Date.now()
   const flows = await getEnergyFlows()
-  if (flows) live.flows = flows
+  if (flows && !sameReading(live.flows, flows)) live.flows = flows
 }
 
 /** Reads the engine status again, for example after its settings changed. */
 export async function refreshStatus(): Promise<void> {
   const status = await getEnergyStatus()
   if (status) {
-    live.status = status
-    mergeDecisions(status.lastDecisions)
+    const { lastDecisions, ...rest } = status
+    const { lastDecisions: before, ...restBefore } = live.status ?? ({} as typeof status)
+    if (!sameReading(rest, restBefore)) live.status = status
+    mergeDecisions(lastDecisions)
   }
 }
 
@@ -105,12 +118,16 @@ async function poll(): Promise<void> {
     return
   }
   if (Date.now() - lastParticipantsAt >= PARTICIPANTS_INTERVAL) void refreshParticipants()
+  if (!pollDue(Date.now(), lastEventAt)) return
   await refreshFlows()
   await refreshStatus()
 }
 
 function onVisibility(): void {
-  if (!document.hidden) void poll()
+  if (document.hidden) return
+  // events that came while the page was hidden were not acted on: read once now
+  lastEventAt = 0
+  void poll()
 }
 
 function onEvent(event: { type?: string; payload?: unknown }): void {
@@ -121,6 +138,7 @@ function onEvent(event: { type?: string; payload?: unknown }): void {
     return
   }
   if (!payload) return
+  lastEventAt = Date.now()
   if (event.type === 'EnergyDecisionEvent') {
     mergeDecisions([payload as unknown as EnergyDecision])
   } else if (event.type === 'EnergyCycleEvent' && live.status) {
@@ -142,6 +160,7 @@ function onEvent(event: { type?: string; payload?: unknown }): void {
 export function acquireLive(): void {
   users++
   if (users > 1) return
+  lastEventAt = 0
   void load()
   pollTimer = setInterval(() => void poll(), REFRESH_INTERVAL)
   document.addEventListener('visibilitychange', onVisibility)

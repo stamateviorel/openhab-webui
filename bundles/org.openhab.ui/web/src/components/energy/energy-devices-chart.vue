@@ -18,7 +18,7 @@ import { AriaComponent, GridComponent, TooltipComponent } from 'echarts/componen
 import 'echarts/theme/dark.js'
 import VChart from 'vue-echarts'
 
-import { baseChartOption, useChartTheme } from '@/js/energy/dashboard-chart'
+import { baseChartOption, useChartTheme, useFirstDrawAnimation } from '@/js/energy/dashboard-chart'
 import { setSharedPeriod } from '@/js/energy/dashboard-period'
 import { deviceTimeSeries, drillTarget } from '@/js/energy/history-insight'
 import { bucketLabel, firstDayOfWeek } from '@/js/energy/history-period'
@@ -39,7 +39,7 @@ export default {
     height: { type: Number, default: 260 }
   },
   setup() {
-    return { theme: useChartTheme() }
+    return { theme: useChartTheme(), animate: useFirstDrawAnimation() }
   },
   computed: {
     canDrill() {
@@ -52,10 +52,11 @@ export default {
       return this.history.buckets.map((b) => bucketLabel(this.kind, new Date(b.start), this.locale))
     },
     option() {
-      const base = baseChartOption(this.$t('energy.devices.aria'))
+      const base = baseChartOption(this.$t('energy.devices.aria'), this.animate)
       return {
         aria: base.aria,
         backgroundColor: 'transparent',
+        animation: this.animate,
         animationDuration: 300,
         grid: { left: 4, right: 8, top: 24, bottom: 4, containLabel: true },
         tooltip: { ...base.tooltip, formatter: (params) => this.tip(params) },

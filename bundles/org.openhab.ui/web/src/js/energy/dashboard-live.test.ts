@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as energyApi from './energy-api'
-import { acquireLive, live, releaseLive } from './dashboard-live'
+import { acquireLive, live, pollDue, releaseLive, sameReading } from './dashboard-live'
 
 vi.mock('./energy-api', () => ({
   getEnergyParticipants: vi.fn(),
@@ -42,5 +42,19 @@ describe('live view', () => {
     expect(participants).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(310000)
     expect(participants).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('quiet live updates', () => {
+  it('polls only when the event stream has been quiet for two intervals', () => {
+    expect(pollDue(100000, 95000)).toBe(false)
+    expect(pollDue(100000, 80001)).toBe(false)
+    expect(pollDue(100000, 80000)).toBe(true)
+    expect(pollDue(100000, 0)).toBe(true)
+  })
+  it('knows an unchanged reading, so that nothing is assigned', () => {
+    expect(sameReading({ a: 1, b: [2] }, { a: 1, b: [2] })).toBe(true)
+    expect(sameReading({ a: 1 }, { a: 2 })).toBe(false)
+    expect(sameReading(null, { a: 1 })).toBe(false)
   })
 })
