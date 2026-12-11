@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { levelChip, managerLine, statusSentence, timelineEntries, todayTiles } from './energy-plain'
+import { levelChip, managerLine, statusSentence, timelineEntries, timelineSentence, todayTiles } from './energy-plain'
 import type { EnergyDecision, EnergyFlows } from './energy-types'
 
 const flows = (over: Partial<EnergyFlows>): EnergyFlows => ({
@@ -122,6 +122,21 @@ describe('timelineEntries', () => {
     const [entry] = timelineEntries([decision({ status: 'SHADOWED', shadow: true })], {}, {}, now)
     expect(entry.watching).toBe(true)
     expect(entry.name).toBe('Boiler_Switch')
+  })
+
+  it('lists what happened on an earlier day only when asked', () => {
+    const yesterday = decision({ cycle: new Date(2026, 11, 4, 12).toISOString() })
+    expect(timelineEntries([yesterday], {}, {}, now)).toEqual([])
+    expect(timelineEntries([yesterday], {}, {}, now, true)).toHaveLength(1)
+  })
+
+  it('says an entry in a sentence with its reason', () => {
+    const t = (key: string, params?: Record<string, string>) => `${key}|${params?.name ?? ''}|${params?.value ?? ''}`
+    const [on] = timelineEntries([decision({})], { Boiler_Switch: 'Boiler' }, {}, now)
+    expect(timelineSentence(on, t)).toBe('energy.page.did.on|Boiler| — energy.page.reason.spareSolar||')
+    const [watched] = timelineEntries([decision({ status: 'SHADOWED', shadow: true, reason: 'because' })], {}, {}, now)
+    expect(timelineSentence(watched, t)).toContain('energy.page.did.on.watch|Boiler_Switch|')
+    expect(timelineSentence(watched, t)).toContain(' — because')
   })
 
   it('reads a stop in amps as a pause', () => {

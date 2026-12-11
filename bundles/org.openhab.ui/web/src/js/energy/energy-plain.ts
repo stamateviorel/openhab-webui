@@ -140,13 +140,15 @@ export function timelineEntries(
   decisions: EnergyDecision[],
   names: Record<string, string>,
   units: Record<string, string>,
-  now: number
+  now: number,
+  /** Also what it did before today; the page lists only today. */
+  anyDay: boolean = false
 ): TimelineEntry[] {
   const today = startOfDay(now)
   const entries: TimelineEntry[] = []
   for (const decision of decisions) {
     const at = Date.parse(decision.cycle)
-    if (!Number.isFinite(at) || at < today || at > today + 86400000) continue
+    if (!Number.isFinite(at) || (!anyDay && (at < today || at > today + 86400000))) continue
     const status = String(decision.status).toUpperCase()
     if (!['APPLIED', 'SHADOWED', 'REJECTED', 'STOPPED'].includes(status)) continue
     const { id, value } = actionVerb(decision.action)
@@ -171,4 +173,13 @@ export function timelineEntries(
     })
   }
   return entries.sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
+}
+
+/** What an entry says in a sentence: "Turned Boiler on — spare solar". `t` is the translate function of the page. */
+export function timelineSentence(entry: TimelineEntry, t: (key: string, params?: Record<string, string>) => string): string {
+  const watch = entry.watching && entry.verb !== 'failed' ? '.watch' : ''
+  let text = t(`energy.page.did.${entry.verb}${watch}`, { name: entry.name, value: entry.value })
+  if (entry.reason === 'text') text += ` — ${entry.reasonText}`
+  else if (entry.reason) text += ` — ${t('energy.page.reason.' + entry.reason)}`
+  return text
 }

@@ -2,7 +2,7 @@
   <div ref="root" class="energy-flow" :class="{ 'unit-energy': unit === 'energy' }">
     <svg
       :viewBox="`0 0 ${layout.width} ${layout.height}`"
-      :role="selectable ? 'group' : 'img'"
+      :role="selectable || inspect ? 'group' : 'img'"
       :aria-label="$t('energy.flow.title')"
       preserveAspectRatio="xMidYMid meet">
       <g class="energy-links">
@@ -89,9 +89,9 @@
       <li
         v-for="other in layout.others"
         :key="other.id"
-        :class="{ clickable: selectable && (other.controlItemName || other.itemName) }"
-        :role="selectable ? 'button' : undefined"
-        :tabindex="selectable ? 0 : undefined"
+        :class="{ clickable: otherClickable(other) }"
+        :role="otherClickable(other) ? 'button' : undefined"
+        :tabindex="otherClickable(other) ? 0 : undefined"
         @click="selectOther(other)"
         @keydown.enter.prevent="selectOther(other)">
         <span class="energy-other-name" :title="other.label">{{ other.label }}</span>
@@ -166,6 +166,10 @@
   .energy-node-caption
     overflow visible
     pointer-events none
+  // a tap on the name of a device counts as a tap on the device
+  .energy-node.clickable .energy-node-caption
+    pointer-events auto
+    cursor pointer
   .energy-caption-text
     font-size 12px
     line-height 14px
@@ -274,6 +278,7 @@
 </style>
 
 <script>
+import { INSPECT, targetOfDevice, targetOfNode } from '@/js/energy/dashboard-detail'
 import { consumerChip, layoutFlows, MIN_DEVICE_VALUE, truncate } from '@/js/energy/energy-flow'
 import { batteryDirection, formatPower, gridDirection } from '@/js/energy/energy-format'
 import { formatKwh } from '@/js/energy/history-transform'
@@ -298,6 +303,8 @@ export default {
     maxDevices: { type: Number, default: null }
   },
   emits: ['select'],
+  // the page that shows a detail sheet hands down how to open it; everywhere else a device opens its Item, for an administrator
+  inject: { inspect: { from: INSPECT, default: null } },
   data() {
     return { width: 360, observer: null, expanded: false }
   },
@@ -396,8 +403,14 @@ export default {
     otherChip(other) {
       return this.unit === 'energy' ? '' : consumerChip(this.states[other.participantId], other.profileType)
     },
+    otherClickable(other) {
+      if (this.inspect) return !!targetOfDevice(other)
+      return this.selectable && !!(other.controlItemName || other.itemName)
+    },
     selectOther(other) {
-      if (this.selectable && (other.controlItemName || other.itemName)) this.$emit('select', other)
+      if (!this.otherClickable(other)) return
+      if (this.inspect) this.inspect(targetOfDevice(other))
+      else this.$emit('select', other)
     },
     labelOf(node) {
       return truncate(this.fullLabel(node), node.maxChars)
@@ -414,11 +427,15 @@ export default {
       return this.chipOf(node).length * 6.8 + 16
     },
     isClickable(node) {
-      return node.kind === 'other' || (this.selectable && node.kind === 'consumer')
+      if (node.kind === 'other') return true
+      if (this.inspect) return !!targetOfNode(node)
+      return this.selectable && node.kind === 'consumer'
     },
     select(node) {
       if (node.kind === 'other') this.expanded = !this.expanded
-      else if (this.isClickable(node)) this.$emit('select', node)
+      else if (!this.isClickable(node)) return
+      else if (this.inspect) this.inspect(targetOfNode(node))
+      else this.$emit('select', node)
     }
   }
 }

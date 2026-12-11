@@ -151,6 +151,8 @@
       </template>
     </div>
 
+    <energy-detail-sheet :opened="detailOpen" :target="detailTarget" :store="context?.store" @close="closeDetail" />
+
     <energy-dashboard-editor
       v-if="isAdmin"
       :opened="editing"
@@ -429,9 +431,10 @@
 </style>
 
 <script>
-import { computed, provide } from 'vue'
+import { computed, provide, ref } from 'vue'
 
 import EnergyDashboardEditor from '@/components/energy/energy-dashboard-editor.vue'
+import EnergyDetailSheet from '@/components/energy/energy-detail-sheet.vue'
 import EnergyDecisions from '@/components/energy/energy-decisions.vue'
 import EnergyDistribution from '@/components/energy/energy-distribution.vue'
 import EnergyHistoryState from '@/components/energy/energy-history-state.vue'
@@ -446,13 +449,14 @@ import {
   OhEnergyUsageCard
 } from '@/components/widgets/standard'
 import { cardConfig, cardSettings, visibleCards } from '@/js/energy/dashboard-cards'
+import { INSPECT } from '@/js/energy/dashboard-detail'
 import { useHistoryData } from '@/js/energy/history-data'
 import { acquireLive, live, refreshStatus, releaseLive, sortedDecisions } from '@/js/energy/dashboard-live'
 import { getEnergyConfig, getItemUnits, setItemSink, updateServiceSettings } from '@/js/energy/energy-api'
 import { canFixSink, engineState, levelThresholdsSet, partlyLive, withShadow } from '@/js/energy/energy-live'
 import { sharedAnchor, sharedPeriod, tickClock, usePeriod } from '@/js/energy/dashboard-period'
 import { formatPower, levelIndex } from '@/js/energy/energy-format'
-import { levelChip, managerLine, statusSentence, timelineEntries, todayTiles } from '@/js/energy/energy-plain'
+import { levelChip, managerLine, statusSentence, timelineEntries, timelineSentence, todayTiles } from '@/js/energy/energy-plain'
 import { containsNow, firstDayOfWeek, periodLabel, periodRange } from '@/js/energy/history-period'
 import { formatKwh, formatMoney, formatPercent } from '@/js/energy/history-transform'
 import oh from '@/js/openhab'
@@ -492,6 +496,7 @@ export default {
     OhEnergyUsageCard,
     EnergyDashboardEditor,
     EnergyDecisions,
+    EnergyDetailSheet,
     EnergyDistribution,
     EnergyHistoryState,
     EnergyLive,
@@ -506,13 +511,20 @@ export default {
   setup() {
     // the cards report a partial period once, under the period card: the same range is shared with the cards' requests
     provide('energyWarningsShared', true)
+    const detailOpen = ref(false)
+    const detailTarget = ref(null)
+    // the pictures and tables below open the sheet of a source, the home or a device on a tap
+    provide(INSPECT, (target) => {
+      detailTarget.value = target
+      detailOpen.value = true
+    })
     const locale = computed(() => useRuntimeStore().locale)
     const view = usePeriod(
       () => undefined,
       () => locale.value
     )
     const { history, loading: historyLoading, problem: historyProblem } = useHistoryData(view.range, () => undefined)
-    return { live, widgets, history, historyLoading, historyProblem, range: view.range }
+    return { live, detailOpen, detailTarget, widgets, history, historyLoading, historyProblem, range: view.range }
   },
   data() {
     return {
@@ -596,14 +608,10 @@ export default {
     },
     timeline() {
       return timelineEntries(this.decisions, this.names, this.units, this.now).map((entry) => {
-        const watch = entry.watching && entry.verb !== 'failed' ? '.watch' : ''
-        let text = this.$t(`energy.page.did.${entry.verb}${watch}`, { name: entry.name, value: entry.value })
-        if (entry.reason === 'text') text += ` — ${entry.reasonText}`
-        else if (entry.reason) text += ` — ${this.$t('energy.page.reason.' + entry.reason)}`
         return {
           key: entry.key,
           icon: entry.icon,
-          text,
+          text: timelineSentence(entry, (key, params) => this.$t(key, params)),
           clock: new Date(entry.time).toLocaleTimeString(this.locale, { hour: '2-digit', minute: '2-digit' })
         }
       })
@@ -708,6 +716,10 @@ export default {
   },
   methods: {
     canFixSink,
+    // the target stays until the sheet is gone, so that it does not empty while it slides away
+    closeDetail() {
+      this.detailOpen = false
+    },
     onWide(event) {
       this.wide = event.matches
     },

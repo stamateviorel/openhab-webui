@@ -1,6 +1,14 @@
 <template>
   <ul class="energy-ranking">
-    <li v-for="(row, index) in rows" :key="row.id">
+    <li
+      v-for="(row, index) in rows"
+      :key="row.id"
+      :class="{ clickable: target(row) }"
+      :role="target(row) ? 'button' : undefined"
+      :tabindex="target(row) ? 0 : undefined"
+      @click="open(row)"
+      @keydown.enter.prevent="open(row)"
+      @keydown.space.prevent="open(row)">
       <span class="energy-ranking-dot" :style="{ background: colors[index] }" />
       <span class="energy-ranking-name">{{ row.label }}</span>
       <span class="energy-ranking-share">{{ row.share === null ? '' : percent(row.share) }}</span>
@@ -21,6 +29,10 @@
     gap 8px
     padding 7px 0
     font-size 15px
+    &.clickable
+      cursor pointer
+      &:hover .energy-ranking-name, &:focus-visible .energy-ranking-name
+        text-decoration underline
     & + li
       border-top 1px solid var(--f7-list-item-border-color, var(--f7-list-border-color))
   .energy-ranking-dot
@@ -62,6 +74,7 @@
 </style>
 
 <script>
+import { INSPECT, targetOfDevice } from '@/js/energy/dashboard-detail'
 import { formatKwh, formatMoney, formatPercent } from '@/js/energy/history-transform'
 
 /** The devices of a period, biggest first: "Heat pump 38 % · 120 kWh · €36". */
@@ -72,12 +85,21 @@ export default {
     currency: String,
     locale: String
   },
+  inject: { inspect: { from: INSPECT, default: null } },
   computed: {
     priced() {
       return this.rows.some((row) => row.cost !== null)
     }
   },
   methods: {
+    // the rows that fold or stand for what no device accounts for have no history of their own
+    target(row) {
+      return this.inspect && !row.untracked && !row.id.startsWith('__') ? targetOfDevice({ id: row.id, label: row.label }) : null
+    },
+    open(row) {
+      const target = this.target(row)
+      if (target) this.inspect(target)
+    },
     percent(share) {
       return formatPercent(share, this.locale)
     },
