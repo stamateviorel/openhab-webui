@@ -102,6 +102,8 @@
         <f7-list-item>
           <span>{{ t('about.miscellaneous.theme.hideEnergyStrip') }}</span>
           <f7-toggle v-model:checked="hideEnergyStrip" />
+          <span>{{ t('about.miscellaneous.theme.hideTopBar') }}</span>
+          <f7-toggle :checked="!hideTopBar" @toggle:change="(shown) => (hideTopBar = !shown)" />
         </f7-list-item>
         <f7-list-item v-if="!$device.desktop">
           <span>{{ t('about.miscellaneous.theme.disableLeftPanelSwipe') }}</span>
@@ -362,6 +364,7 @@ export default {
       'bars',
       'homeNavBar',
       'homeBackground',
+      'hideTopBar',
       'hideChatInput',
       'hideChatMenu',
       'disableExpandableCardAnimation',

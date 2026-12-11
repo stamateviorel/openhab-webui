@@ -19,6 +19,7 @@
   "about.miscellaneous.theme.hideChatMenu": "Hide Chat menu in the sidebar",
   "about.miscellaneous.home.disableCardExpansionAnimation": "Disable card expansion animations",
   "about.miscellaneous.theme.hideEnergyStrip": "Hide the live power strip in the top bar",
+  "about.miscellaneous.theme.hideTopBar": "Show the status bar in the top bar (set up under Settings > Top Bar)",
   "about.miscellaneous.theme.disableLeftPanelSwipe": "Disable left panel swipe gesture",
   "about.miscellaneous.theme.disablePageTransition": "Disable page transition animations",
   "about.miscellaneous.theme.disableHideBarsOnScroll": "Disable hide tabs when scrolling",

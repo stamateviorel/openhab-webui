@@ -48,6 +48,7 @@ export const useUIOptionsStore = defineStore('uiOptions', () => {
   const disablePageTransitionAnimation = ref<boolean>(localStorage.getItem('openhab.ui:theme.disablepagetransition') === 'true')
 
   const hideEnergyStrip = ref<boolean>(localStorage.getItem('openhab.ui:theme.energystrip') === 'disabled')
+  const hideTopBar = ref<boolean>(localStorage.getItem('openhab.ui:theme.topbar') === 'disabled')
 
   const hideChatInput = ref<boolean>(localStorage.getItem('openhab.ui:theme.home.hidechatinput') === 'true')
   const hideChatMenu = ref<boolean>(localStorage.getItem('openhab.ui:theme.hidechatmenu') === 'true')
@@ -216,6 +217,10 @@ export const useUIOptionsStore = defineStore('uiOptions', () => {
     } else {
       localStorage.setItem('openhab.ui:blockly.renderer', newValue)
     }
+  })
+
+  watch(hideTopBar, (newValue) => {
+    localStorage.setItem('openhab.ui:theme.topbar', newValue ? 'disabled' : 'default')
   })
 
   watch(hideChatInput, (newValue) => {
@@ -417,6 +422,7 @@ export const useUIOptionsStore = defineStore('uiOptions', () => {
     disableLeftPanelSwipe,
     disablePageTransitionAnimation,
     hideEnergyStrip,
+    hideTopBar,
     hideChatInput,
     hideChatMenu,
     disableHideBarsOnScroll,

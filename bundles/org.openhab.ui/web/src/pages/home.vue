@@ -24,6 +24,7 @@
       </f7-nav-title>
       <f7-nav-right>
         <voice-button />
+        <top-status-bar />
         <developer-icons />
         <f7-link
           v-if="userStore.isAdmin()"
@@ -164,6 +165,7 @@
 </style>
 
 <script>
+import { defineAsyncComponent } from 'vue'
 import { f7 } from 'framework7-vue'
 import { mapStores } from 'pinia'
 
@@ -194,6 +196,7 @@ export default {
     ModelTab,
     EnergyTab,
     DeveloperIcons,
+    TopStatusBar: defineAsyncComponent(() => import('@/components/topbar/top-status-bar.vue')),
     VoiceButton
   },
   data() {
