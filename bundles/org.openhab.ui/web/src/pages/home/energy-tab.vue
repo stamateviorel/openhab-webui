@@ -293,6 +293,8 @@
       margin 0
       flex none
       .button
+        width auto
+        flex none
         padding 0 8px
         font-size 12px
         white-space nowrap
