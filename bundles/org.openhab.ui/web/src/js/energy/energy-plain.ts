@@ -1,36 +1,7 @@
 import type { EngineState } from './energy-live'
-import { actionVerb, batteryDirection, gridDirection, isNumber, selfSufficiency } from './energy-format'
-import type { EnergyDecision, EnergyFlows } from './energy-types'
+import { actionVerb, isNumber } from './energy-format'
+import type { EnergyDecision } from './energy-types'
 import type { HistoryTotals } from './history-types'
-
-/** Below this the sun is not really producing, and above it exporting is worth a sentence. */
-const SOLAR_WATTS = 50
-const EXPORT_WATTS = 100
-
-export type StatusId = 'unknown' | 'selling' | 'solarCovers' | 'batteryPowers' | 'batteryAndGrid' | 'allGrid' | 'quiet'
-
-export interface PlainStatus {
-  id: StatusId
-  /** The watts or percent the sentence names. */
-  watts?: number
-  percent?: number
-}
-
-/** The one sentence at the top of the page, from the live flows (grid: positive is export, battery: positive is charging). */
-export function statusSentence(flows: EnergyFlows | null | undefined): PlainStatus {
-  if (!flows || !isNumber(flows.house)) return { id: 'unknown' }
-  const grid = isNumber(flows.grid) ? flows.grid : 0
-  const pv = isNumber(flows.pv) ? flows.pv : 0
-  const exporting = gridDirection(grid) === 'export'
-  const importing = gridDirection(grid) === 'import'
-  if (exporting && grid >= EXPORT_WATTS) return { id: 'selling', watts: grid }
-  if (pv >= SOLAR_WATTS) {
-    return { id: 'solarCovers', percent: importing ? (selfSufficiency(flows.house, grid) ?? 100) : 100 }
-  }
-  if (batteryDirection(flows.battery) === 'discharging') return { id: importing ? 'batteryAndGrid' : 'batteryPowers' }
-  if (importing) return { id: 'allGrid' }
-  return { id: 'quiet' }
-}
 
 export type ManagerId = 'stopped' | 'watching' | 'notConnected' | 'automatic' | 'partial'
 
@@ -41,7 +12,7 @@ export interface PlainManager {
   total?: number
 }
 
-/** The line under the status sentence. `partial` is how many devices are handed over while others are still watched. */
+/** What the energy manager is doing. `partial` is how many devices are handed over while others are still watched. */
 export function managerLine(state: EngineState, devices: number, partial?: { live: number; total: number } | null): PlainManager {
   if (state === 'stopped') return { id: 'stopped' }
   if (state === 'shadow') return { id: 'watching' }

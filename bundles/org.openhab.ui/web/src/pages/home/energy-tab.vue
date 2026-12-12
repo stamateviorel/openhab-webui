@@ -1,10 +1,25 @@
 <template>
   <div class="energy-tab">
     <div class="energy-grid">
-      <f7-card class="energy-area-full energy-status-card" :class="'manager-' + manager.id">
+      <div v-if="!attention" class="energy-area-full energy-status-bar">
+        <component
+          :is="isAdmin ? 'a' : 'span'"
+          :href="isAdmin ? '/settings/energy/' : undefined"
+          class="energy-status-chip"
+          :class="'manager-' + manager.id"
+          :title="managerText">
+          <f7-icon :f7="managerIcon" size="14" />
+          <span>{{ managerShort }}</span>
+        </component>
+        <span v-if="chip" class="energy-status-chip" :class="'level-' + chip.color">
+          <f7-icon :f7="chip.icon" size="14" />
+          <span>{{ $t('energy.page.level.' + chip.index) }}</span>
+        </span>
+      </div>
+
+      <f7-card v-else class="energy-area-full energy-attention-card" :class="'manager-' + manager.id">
         <f7-card-content>
-          <h1 class="energy-status-sentence">{{ statusText }}</h1>
-          <div class="energy-manager-line">
+          <div v-if="manager.id !== 'automatic' && manager.id !== 'partial'" class="energy-attention-line">
             <f7-icon :f7="managerIcon" size="18" />
             <span>{{ managerText }}</span>
             <f7-button v-if="isAdmin && manager.id === 'watching'" small fill @click="letItSwitch">
@@ -15,25 +30,14 @@
             </f7-button>
             <f7-link v-if="isAdmin" href="/settings/energy/">{{ $t('energy.page.manager.settings') }}</f7-link>
           </div>
-          <div v-if="chip || stale" class="energy-chips">
-            <f7-chip v-if="chip" :color="chip.color" :text="$t('energy.page.level.' + chip.index)">
-              <template #media>
-                <f7-icon :f7="chip.icon" />
-              </template>
-            </f7-chip>
-            <f7-chip v-if="stale && !staleReadings.length" color="orange" :text="$t('energy.page.stale')">
-              <template #media>
-                <f7-icon f7="exclamationmark_triangle_fill" />
-              </template>
-            </f7-chip>
-          </div>
-          <div v-if="staleReadings.length" class="energy-stale-notice">
+          <div v-if="stale" class="energy-stale-notice">
             <f7-icon f7="exclamationmark_triangle_fill" />
             <div>
-              <strong>{{
+              <strong v-if="staleReadings.length">{{
                 $t(staleReadings.length === 1 ? 'energy.stale.title.one' : 'energy.stale.title.many', { count: staleReadings.length })
               }}</strong>
-              <energy-stale-readings :readings="staleReadings" :participants="participantList" />
+              <span v-else>{{ $t('energy.page.stale') }}</span>
+              <energy-stale-readings v-if="staleReadings.length" :readings="staleReadings" :participants="participantList" />
             </div>
           </div>
         </f7-card-content>
@@ -101,6 +105,14 @@
       <f7-card v-if="showLive" class="energy-timeline-card">
         <f7-card-header class="energy-card-header">
           <span>{{ $t('energy.page.timeline.title') }}</span>
+          <f7-link
+            v-if="decisions.length"
+            class="energy-log-link"
+            icon-f7="list_bullet_below_rectangle"
+            icon-size="18"
+            :aria-label="$t('energy.page.details.log')"
+            :title="$t('energy.page.details.log')"
+            @click="logOpen = true" />
         </f7-card-header>
         <f7-card-content>
           <ul v-if="timeline.length" class="energy-timeline">
@@ -117,39 +129,31 @@
         </f7-card-content>
       </f7-card>
 
-      <div class="energy-area-full energy-details-toggle">
-        <f7-button small outline :aria-expanded="detailsOpen" @click="detailsOpen = !detailsOpen">
-          {{ $t('energy.page.details') }}
-          <f7-icon :f7="detailsOpen ? 'chevron_up' : 'chevron_down'" size="12" />
-        </f7-button>
+      <div
+        v-for="(segment, index) in segments"
+        :key="index"
+        class="energy-details"
+        :class="segment.wide ? 'energy-area-full' : 'energy-columns'">
+        <template v-for="card in segment.cards" :key="card.id">
+          <component :is="widgets[card.widget]" v-if="card.widget" :context="widgetContext(card.widget)" />
+        </template>
       </div>
 
-      <template v-if="detailsOpen || wide">
-        <div
-          v-for="(segment, index) in segments"
-          :key="index"
-          class="energy-details"
-          :class="segment.wide ? 'energy-area-full' : 'energy-columns'">
-          <template v-for="card in segment.cards" :key="card.id">
-            <component :is="widgets[card.widget]" v-if="card.widget" :context="widgetContext(card.widget)" />
-
-            <f7-card v-else-if="card.id === 'decisions'" class="energy-card-decisions">
-              <f7-card-header class="energy-card-header">
-                <span>{{ $t('energy.page.details.log') }}</span>
-                <f7-badge v-if="decisions.length" color="gray">{{ decisions.length }}</f7-badge>
-              </f7-card-header>
-              <f7-card-content :padding="false">
-                <energy-decisions :decisions="decisions" :names="names" :units="units" :now="now" />
-              </f7-card-content>
-            </f7-card>
-          </template>
-        </div>
-
-        <f7-block v-if="!cards.length" class="energy-area-full text-align-center energy-none energy-details">
-          {{ $t('energy.dashboard.none') }}
-        </f7-block>
-      </template>
+      <f7-block v-if="!cards.length" class="energy-area-full text-align-center energy-none energy-details">
+        {{ $t('energy.dashboard.none') }}
+      </f7-block>
     </div>
+
+    <f7-popup class="energy-log-popup" :opened="logOpen" close-on-escape swipe-to-close @popup:closed="logOpen = false">
+      <f7-page>
+        <f7-navbar :title="$t('energy.page.details.log')">
+          <f7-nav-right>
+            <f7-link popup-close>{{ $t('dialogs.close') }}</f7-link>
+          </f7-nav-right>
+        </f7-navbar>
+        <energy-decisions :decisions="decisions" :names="names" :units="units" :now="now" />
+      </f7-page>
+    </f7-popup>
 
     <energy-detail-sheet :opened="detailOpen" :target="detailTarget" :store="context?.store" @close="closeDetail" />
 
@@ -186,90 +190,56 @@
       font-size 15px
     .card-content-padding, .card-content.padding
       padding 12px
-    // the order of a phone: the sentence, the period, the chart, the picture, the figures, what it did, the details
-    .energy-status-card
-      order 1
-    .energy-period-card
-      order 2
-    .energy-chart-card
-      order 3
-    .energy-hero
-      order 4
-    .energy-tiles-card
-      order 5
-    .energy-timeline-card
-      order 6
-    .energy-details-toggle
-      order 7
-    .energy-details
-      order 8
-  .energy-area-full
-    grid-column 1 / -1
-  .energy-period-warnings
-    font-size 12px
-    color var(--f7-list-item-footer-text-color)
-    .energy-warning-toggle
-      display inline-flex
-      align-items center
-      gap 4px
-      color inherit
-      text-decoration none
-    ul
-      margin 6px 0 0
-      padding-left 20px
-  .energy-period-card .energy-edit-button
-    white-space nowrap
+    // the order of a phone: the period, the chart, the picture, the figures, what it did, the details
+    .energy-status-bar
+    display flex
+    flex-wrap wrap
+    gap 6px
+    order 0
+  .energy-status-chip
+    --chip-color var(--f7-color-green)
+    display inline-flex
+    align-items center
+    gap 5px
+    padding 3px 10px
+    border-radius 999px
+    font-size 13px
+    color var(--f7-text-color)
+    background unquote('rgba(var(--chip-rgb, var(--f7-color-green-rgb)), 0.14)')
     .icon
-      margin-right 6px
-  // on a phone the cards of a run follow each other, on a tablet and wider they are cells of the grid
-  .energy-columns
-    display block
-    > *
-      margin 0 0 8px
-      display block
-      width 100%
-      box-sizing border-box
-  @media (max-width 520px)
-    .energy-edit-label
-      display none
-    .energy-edit-button .icon
-      margin-right 0
-  .energy-card-empty, .energy-none
-    text-align center
-    font-size 14px
-    color var(--f7-list-item-footer-text-color)
-  .energy-status-card
-    --manager-color var(--f7-color-blue)
+      color var(--chip-color)
+    &.level-red
+      --chip-color var(--f7-color-red)
+      --chip-rgb var(--f7-color-red-rgb)
+    &.level-orange
+      --chip-color var(--f7-color-orange)
+      --chip-rgb var(--f7-color-orange-rgb)
+    &.level-blue
+      --chip-color var(--f7-color-blue)
+      --chip-rgb var(--f7-color-blue-rgb)
+    &.level-gray
+      --chip-color var(--f7-color-gray)
+      --chip-rgb var(--f7-color-gray-rgb)
+  .energy-attention-card
+    --manager-color var(--f7-color-orange)
     border-left 4px solid var(--manager-color)
-    &.manager-automatic
-      --manager-color var(--f7-color-green)
-    &.manager-partial
-      --manager-color var(--f7-color-green)
+    order 0
     &.manager-stopped
       --manager-color var(--f7-color-red)
-    &.manager-notConnected
-      --manager-color var(--f7-color-orange)
-  .energy-status-sentence
-    margin 0 0 6px
-    font-size 18px
-    line-height 1.25
-    font-weight 600
-  .energy-manager-line
+    &.manager-watching
+      --manager-color var(--f7-color-blue)
+  .energy-attention-line
     display flex
     flex-wrap wrap
     align-items center
     gap 4px 10px
     font-size 14px
-    color var(--f7-list-item-footer-text-color)
     .icon
       color var(--manager-color)
     .button
       margin 0
-  .energy-chips
-    display flex
-    flex-wrap wrap
-    gap 6px
-    margin-top 8px
+  .energy-log-link
+    margin-left auto
   .energy-stale-notice
     display flex
     gap 10px
@@ -358,24 +328,14 @@
   .energy-timeline-note
     margin-top 6px
     font-size 12px
-  .energy-details-toggle
-    .button
-      width fit-content
-      margin 0 auto
-      .icon
-        margin-left 6px
   // a tablet: two columns
   @media (min-width 768px)
     .energy-grid
       grid-template-columns repeat(2, minmax(0, 1fr))
       gap 12px
       align-items stretch
-    .energy-status-sentence
-      font-size 20px
     .energy-tiles
       grid-template-columns repeat(auto-fit, minmax(120px, 1fr))
-    .energy-details-toggle
-      display none
     // the cards of a run are cells of the grid
     .energy-columns
       display contents
@@ -389,15 +349,12 @@
       order 4
     .energy-chart-card
       order 3
-  // a wide screen: twelve columns, the sentence and figures on top, the picture and the chart side by side, three cards below
+  // a wide screen: twelve columns, the figures on top, the picture and the chart side by side, three cards below
   @media (min-width 1280px)
     .energy-grid
       grid-template-columns repeat(12, minmax(0, 1fr))
-      .energy-status-card
-        grid-column span 5
-        order 1
       .energy-tiles-card
-        grid-column span 7
+        grid-column span 12
         order 2
       .energy-period-card
         order 3
@@ -410,17 +367,12 @@
       .energy-timeline-card
         grid-column span 4
         order 6
-    .energy-status-sentence
-      font-size 22px
     .energy-columns > *
       grid-column span 4
   @media (min-width 768px) and (max-width 1279px)
     .energy-grid
-      .energy-status-card, .energy-tiles-card
-        grid-column span 1
-      .energy-status-card
-        order 1
       .energy-tiles-card
+        grid-column span 2
         order 2
       .energy-period-card
         order 3
@@ -458,7 +410,7 @@ import { getEnergyConfig, getItemUnits, setItemSink, updateServiceSettings } fro
 import { canFixSink, engineState, levelThresholdsSet, partlyLive, withShadow } from '@/js/energy/energy-live'
 import { sharedAnchor, sharedPeriod, tickClock, usePeriod } from '@/js/energy/dashboard-period'
 import { formatPower, levelIndex } from '@/js/energy/energy-format'
-import { levelChip, managerLine, statusSentence, timelineEntries, timelineSentence, todayTiles } from '@/js/energy/energy-plain'
+import { levelChip, managerLine, timelineEntries, timelineSentence, todayTiles } from '@/js/energy/energy-plain'
 import { containsNow, firstDayOfWeek, periodLabel, periodRange } from '@/js/energy/history-period'
 import { formatKwh, formatMoney, formatPercent } from '@/js/energy/history-transform'
 import oh from '@/js/openhab'
@@ -489,8 +441,9 @@ const MANAGER_ICONS = {
 }
 
 /**
- * The Energy tab of the home page, for someone who wants to know how the house is doing: a sentence, the live picture,
- * the figures of the period and what the energy manager did. The charts the administrator chose follow under "More details".
+ * The Energy tab of the home page, for someone who wants to know how the house is doing: the live picture, the figures of
+ * the period and what the energy manager did, then the charts the administrator chose. The energy manager only gets a
+ * card of its own when it needs attention; the technical log opens in a popup.
  */
 export default {
   components: {
@@ -536,10 +489,7 @@ export default {
       editing: false,
       saving: false,
       warningsOpen: false,
-      detailsOpen: false,
-      // from a tablet on the details are always shown, in the grid
-      wide: window.matchMedia('(min-width: 768px)').matches,
-      wideCleanup: null,
+      logOpen: false,
       heroMode: 'now',
       engineConfig: null,
       levelConfig: null
@@ -555,13 +505,6 @@ export default {
     showLive() {
       return sharedPeriod.kind === 'day' && this.isToday
     },
-    statusText() {
-      const status = statusSentence(live.loaded ? live.flows : null)
-      return this.$t('energy.page.status.' + status.id, {
-        power: formatPower(status.watts, this.locale),
-        percent: status.percent
-      })
-    },
     // how many devices the energy manager switches while others are still in shadow mode; only an administrator can read the settings
     partial() {
       if (!this.engineConfig) return null
@@ -574,6 +517,15 @@ export default {
     },
     managerIcon() {
       return MANAGER_ICONS[this.manager.id]
+    },
+    // the page only spends words on the energy manager when it is not doing its job
+    attention() {
+      return this.stale || !['automatic', 'partial'].includes(this.manager.id)
+    },
+    managerShort() {
+      const { id, devices, total } = this.manager
+      if (id === 'partial') return this.$t('energy.page.manager.short.partial', { devices, total })
+      return this.$t('energy.page.manager.short.' + (devices === 1 ? 'one' : 'many'), { devices })
     },
     managerText() {
       const { id, devices, total } = this.manager
@@ -646,7 +598,7 @@ export default {
       return this.hasUsage
     },
     detailCards() {
-      return this.cards.filter((card) => card.id !== 'usage')
+      return this.cards.filter((card) => card.id !== 'usage' && card.id !== 'decisions')
     },
     segments() {
       const segments = []
@@ -690,7 +642,6 @@ export default {
       immediate: true,
       handler(value) {
         this.heroMode = value ? 'now' : 'period'
-        if (!value) this.detailsOpen = true
       }
     },
     controlItems: {
@@ -702,9 +653,6 @@ export default {
     }
   },
   mounted() {
-    const query = window.matchMedia('(min-width: 768px)')
-    query.addEventListener('change', this.onWide)
-    this.wideCleanup = () => query.removeEventListener('change', this.onWide)
     acquireLive()
     void this.loadSettings()
     // a tab kept open overnight shows the new day as soon as it is back
@@ -712,7 +660,6 @@ export default {
     this.clockTimer = setInterval(() => (this.now = Date.now()), 15000)
   },
   beforeUnmount() {
-    this.wideCleanup?.()
     clearInterval(this.clockTimer)
     releaseLive()
   },
@@ -721,9 +668,6 @@ export default {
     // the target stays until the sheet is gone, so that it does not empty while it slides away
     closeDetail() {
       this.detailOpen = false
-    },
-    onWide(event) {
-      this.wide = event.matches
     },
     async loadSettings() {
       if (!this.isAdmin) return

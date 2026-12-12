@@ -1,53 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { levelChip, managerLine, statusSentence, timelineEntries, timelineSentence, todayTiles } from './energy-plain'
-import type { EnergyDecision, EnergyFlows } from './energy-types'
-
-const flows = (over: Partial<EnergyFlows>): EnergyFlows => ({
-  timestamp: '',
-  participants: [],
-  house: 2000,
-  grid: 0,
-  pv: 0,
-  battery: 0,
-  ...over
-})
-
-describe('statusSentence', () => {
-  it('says nothing is known before the first reading', () => {
-    expect(statusSentence(null).id).toBe('unknown')
-    expect(statusSentence(flows({ house: null })).id).toBe('unknown')
-  })
-
-  it('says what is sold when the grid takes power', () => {
-    expect(statusSentence(flows({ grid: 1800, pv: 3800 }))).toEqual({ id: 'selling', watts: 1800 })
-  })
-
-  it('does not call a trickle selling', () => {
-    expect(statusSentence(flows({ grid: 40, pv: 2040 })).id).toBe('solarCovers')
-  })
-
-  it('gives the share the sun covers while some power is bought', () => {
-    expect(statusSentence(flows({ house: 2000, grid: -400, pv: 1600 }))).toEqual({ id: 'solarCovers', percent: 80 })
-  })
-
-  it('says solar covers all when nothing is bought', () => {
-    expect(statusSentence(flows({ grid: 0, pv: 2000 }))).toEqual({ id: 'solarCovers', percent: 100 })
-  })
-
-  it('names the battery when it carries the house', () => {
-    expect(statusSentence(flows({ battery: -2000 })).id).toBe('batteryPowers')
-    expect(statusSentence(flows({ battery: -1000, grid: -1000 })).id).toBe('batteryAndGrid')
-  })
-
-  it('says everything comes from the grid at night', () => {
-    expect(statusSentence(flows({ grid: -2000 })).id).toBe('allGrid')
-  })
-
-  it('has a sentence for a house that uses almost nothing', () => {
-    expect(statusSentence(flows({ house: 0 })).id).toBe('quiet')
-  })
-})
+import { levelChip, managerLine, timelineEntries, timelineSentence, todayTiles } from './energy-plain'
+import type { EnergyDecision } from './energy-types'
 
 describe('managerLine', () => {
   it('reports each state of the engine', () => {
