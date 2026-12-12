@@ -190,14 +190,63 @@
       font-size 15px
     .card-content-padding, .card-content.padding
       padding 12px
-    // the order of a phone: the period, the chart, the picture, the figures, what it did, the details
-    .energy-status-bar
+    // the order of a phone: the energy manager, the period, the chart, the picture, the figures, what it did, the charts
+    .energy-status-bar, .energy-attention-card
+      order 1
+    .energy-period-card
+      order 2
+    .energy-chart-card
+      order 3
+    .energy-hero
+      order 4
+    .energy-tiles-card
+      order 5
+    .energy-timeline-card
+      order 6
+    .energy-details
+      order 8
+  .energy-area-full
+    grid-column 1 / -1
+  .energy-period-warnings
+    font-size 12px
+    color var(--f7-list-item-footer-text-color)
+    .energy-warning-toggle
+      display inline-flex
+      align-items center
+      gap 4px
+      color inherit
+      text-decoration none
+    ul
+      margin 6px 0 0
+      padding-left 20px
+  .energy-period-card .energy-edit-button
+    white-space nowrap
+    .icon
+      margin-right 6px
+  // on a phone the cards of a run follow each other, on a tablet and wider they are cells of the grid
+  .energy-columns
+    display block
+    > *
+      margin 0 0 8px
+      display block
+      width 100%
+      box-sizing border-box
+  @media (max-width 520px)
+    .energy-edit-label
+      display none
+    .energy-edit-button .icon
+      margin-right 0
+  .energy-card-empty, .energy-none
+    text-align center
+    font-size 14px
+    color var(--f7-list-item-footer-text-color)
+  .energy-status-bar
     display flex
     flex-wrap wrap
     gap 6px
-    order 0
   .energy-status-chip
     --chip-color var(--f7-color-green)
+    --chip-rgb var(--f7-color-green-rgb)
     display inline-flex
     align-items center
     gap 5px
@@ -205,12 +254,9 @@
     border-radius 999px
     font-size 13px
     color var(--f7-text-color)
-    background unquote('rgba(var(--chip-rgb, var(--f7-color-green-rgb)), 0.14)')
+    background unquote('rgba(var(--chip-rgb), 0.14)')
     .icon
       color var(--chip-color)
-    &.level-red
-      --chip-color var(--f7-color-red)
-      --chip-rgb var(--f7-color-red-rgb)
     &.level-orange
       --chip-color var(--f7-color-orange)
       --chip-rgb var(--f7-color-orange-rgb)
@@ -223,7 +269,6 @@
   .energy-attention-card
     --manager-color var(--f7-color-orange)
     border-left 4px solid var(--manager-color)
-    order 0
     &.manager-stopped
       --manager-color var(--f7-color-red)
     &.manager-watching
@@ -240,11 +285,12 @@
       margin 0
   .energy-log-link
     margin-left auto
+  .energy-attention-line + .energy-stale-notice
+    margin-top 10px
   .energy-stale-notice
     display flex
     gap 10px
     align-items flex-start
-    margin-top 10px
     padding 10px 12px
     border-radius 10px
     font-size 14px
