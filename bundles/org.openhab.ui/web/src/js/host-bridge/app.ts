@@ -81,6 +81,11 @@ export function useHostApp(options: HostAppOptions) {
     },
     { immediate: true }
   )
+  // Whatever hides the app's bar also hides the strip Main UI shows under it.
+  watch(
+    () => scrolledAway.value || covered.value || searching.value,
+    (hidden) => document.documentElement.classList.toggle('host-navbar-hidden', hidden)
+  )
   // Leave room for the app's bars. The web view's own safe area still counts: the app can report
   // its insets before it knows them.
   watch(

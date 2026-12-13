@@ -295,6 +295,7 @@
   display none
 .host-navbar-outside
   --host-top-bar-height 40px
+.host-navbar-outside:not(.host-navbar-hidden)
   .host-top-bar
     display flex
     align-items center
