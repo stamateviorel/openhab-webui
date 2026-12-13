@@ -1,17 +1,23 @@
 <template>
   <f7-page @page:init="onPageInit" @page:afterin="onPageAfterIn" @page:beforeout="onPageBeforeOut" class="energy-settings-page">
     <f7-navbar>
-      <oh-nav-content :title="$t('settings.energy.title')" :back-link="$t('sidebar.settings')" back-link-url="/settings/" :f7router>
-        <template #right>
-          <f7-link
-            v-if="hasParticipants"
-            href="/energy/"
-            icon-ios="f7:bolt_fill"
-            icon-aurora="f7:bolt_fill"
-            icon-md="material:bolt"
-            :tooltip="$t('energy.settings.open')" />
-        </template>
-      </oh-nav-content>
+      <oh-nav-content
+        :title="$t('settings.energy.title')"
+        :back-link="$t('sidebar.settings')"
+        back-link-url="/settings/"
+        :f7router
+        :actions="
+          hasParticipants
+            ? [
+                {
+                  id: 'energy',
+                  label: $t('energy.settings.open'),
+                  icon: { name: 'f7:bolt_fill', md: 'material:bolt' },
+                  run: () => f7router.navigate('/energy/')
+                }
+              ]
+            : []
+        " />
     </f7-navbar>
 
     <f7-block v-if="!loaded" class="text-align-center">
