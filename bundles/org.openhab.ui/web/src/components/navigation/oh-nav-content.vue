@@ -21,7 +21,7 @@
   </f7-nav-title-large>
   <f7-nav-right>
     <voice-button />
-    <top-status-bar />
+    <top-status-bar v-if="!hostNavbar" />
     <developer-icons />
     <f7-link v-if="editable === false" icon-f7="lock_fill" icon-only tooltip="Not editable through the UI" />
     <template v-if="saveLink && (editable === undefined || editable === true)">
@@ -130,6 +130,7 @@ const instance = getCurrentInstance()
 
 // Whether a native host takes over our menu
 const hostMenu = hostTakesOver('menu')
+const hostNavbar = hostTakesOver('navbar')
 
 function hasIcon(action: HostNavbarAction) {
   return !!(theme.md ? (action.icon?.md ?? action.icon?.name) : action.icon?.name)

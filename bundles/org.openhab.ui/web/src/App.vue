@@ -258,6 +258,10 @@
       :preload-previous-page="false"
       :ios-swipe-back="false"
       :animate="!uiOptionsStore.disablePageTransitionAnimation" />
+    <div v-if="ready && hostNavbar" class="host-top-bar">
+      <div class="host-energy-slot"><energy-strip inline /></div>
+      <top-status-bar inline />
+    </div>
 
     <voice-indicator />
 
@@ -278,6 +282,7 @@
 // The app draws the top bar: hide Main UI's bar on pages but keep its height.
 // The app's bar sits above the web view (navbarHeight 0): keep no height either.
 // The app shows the menu: hide the sidebar.
+// The app's bar has no room for the top bar: it gets a strip of its own below it.
 .host-navbar
   .view-main .navbar:not(.popup .navbar)
     > .navbar-bg, > .navbar-inner > .left, > .navbar-inner > .title, > .navbar-inner > .right
@@ -286,8 +291,29 @@
   &:not(.host-navbar-outside)
     .panel, .panel-backdrop
       --f7-appbar-app-offset var(--f7-navbar-height)
+.host-top-bar
+  display none
+.host-navbar-outside
+  --host-top-bar-height 40px
+  .host-top-bar
+    display flex
+    align-items center
+    position fixed
+    top var(--f7-safe-area-top)
+    left var(--f7-safe-area-left)
+    right var(--f7-safe-area-right)
+    height var(--host-top-bar-height)
+    padding 0 8px
+    z-index 5001
+    background var(--f7-navbar-bg-color, var(--f7-bars-bg-color))
+    gap 6px
+    .host-energy-slot
+      flex 0 1 60%
+      min-width 0
+      display flex
+      align-items center
 .host-navbar-outside .view-main
-  --f7-navbar-height 0px
+  --f7-navbar-height var(--host-top-bar-height)
   --f7-navbar-large-title-height 0px
   .navbar .title-large
     display none
@@ -519,6 +545,8 @@ export default {
   mixins: [auth, connectionHealth, sseEvents],
   components: {
     TopBarSheet: defineAsyncComponent(() => import('@/components/topbar/top-bar-sheet.vue')),
+    TopStatusBar: defineAsyncComponent(() => import('@/components/topbar/top-status-bar.vue')),
+    EnergyStrip: defineAsyncComponent(() => import('@/components/energy/energy-strip.vue')),
     EmptyStatePlaceholder,
     PanelRight,
     LogViewerEmbedded: defineAsyncComponent(() => import('@/pages/developer/log-viewer/log-viewer-embedded.vue')),
@@ -623,6 +651,7 @@ export default {
 
       // Whether a native host takes over our side menu
       hostMenu: hostTakesOver('menu'),
+      hostNavbar: hostTakesOver('navbar'),
 
       // Tracks whether the log-viewer page is active. Updated at pageBeforeIn (entering
       // log-viewer) and pageAfterIn (leaving log-viewer) so the dock is only shown after

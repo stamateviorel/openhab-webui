@@ -1,5 +1,5 @@
 <template>
-  <energy-strip />
+  <energy-strip v-if="!hostNavbar" />
   <!-- Developer dock icon: follows width + admin rules -->
   <f7-link
     v-if="developerIconVisible && runtimeStore.showDeveloperDock"
@@ -29,10 +29,13 @@
 import { computed, getCurrentInstance } from 'vue'
 import { f7 } from 'framework7-vue'
 import EnergyStrip from '@/components/energy/energy-strip.vue'
+import { hostTakesOver } from '@/js/host-bridge/bridge'
 import { useUserStore } from '@/js/stores/useUserStore'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
 
 import type { Framework7Events } from '@/types/framework7-extensions'
+
+const hostNavbar = hostTakesOver('navbar')
 
 // --- Composables ---
 const userStore = useUserStore()

@@ -3,6 +3,7 @@
     v-if="shown.chips.length"
     ref="root"
     class="energy-strip"
+    :class="{ 'energy-strip-inline': inline }"
     data-top-bar-strip
     href="#"
     role="link"
@@ -68,6 +69,9 @@
     color var(--f7-text-color)
   .energy-strip-word
     font-weight 500
+.energy-strip.energy-strip-inline
+  position static
+  transform none
 // the title takes this row once the navbar is not large or has collapsed
 .navbar:not(.navbar-large) .energy-strip, .navbar-large-collapsed .energy-strip
   display none
@@ -85,6 +89,10 @@ import { f7 } from 'framework7-vue'
 let present: Promise<boolean> | null = null
 
 export default {
+  props: {
+    /** Fills its parent instead of the free room in the top bar. */
+    inline: { type: Boolean, default: false }
+  },
   setup() {
     return { live }
   },
@@ -107,6 +115,7 @@ export default {
       return fitChips(this.chips, this.width)
     },
     boxStyle() {
+      if (this.inline) return undefined
       return { left: this.left + 'px', width: 'auto', maxWidth: this.width + 'px' }
     },
     enabled() {
@@ -145,6 +154,15 @@ export default {
     },
     observe() {
       const root = this.$refs.root as HTMLElement | undefined
+      if (this.inline) {
+        const slot = root?.parentElement
+        if (!slot || typeof ResizeObserver === 'undefined') return
+        const fill = () => (this.width = Math.floor(slot.clientWidth))
+        this.observer = new ResizeObserver(fill)
+        this.observer.observe(slot)
+        fill()
+        return
+      }
       const inner = root?.closest('.navbar-inner') as HTMLElement | null
       const right = root?.parentElement
       if (!inner || !right || typeof ResizeObserver === 'undefined') return
