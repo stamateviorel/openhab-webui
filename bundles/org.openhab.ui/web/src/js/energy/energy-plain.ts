@@ -1,7 +1,8 @@
 import type { EngineState } from './energy-live'
 import { actionVerb, isNumber } from './energy-format'
-import type { EnergyDecision } from './energy-types'
-import type { HistoryTotals } from './history-types'
+import { reasonSentence, type ReasonFormat } from './energy-reasons'
+import type { EnergyDecision, SolarForecastStatus } from './energy-types'
+import type { HistorySaved, HistoryTotals } from './history-types'
 
 export type ManagerId = 'stopped' | 'watching' | 'notConnected' | 'automatic' | 'partial'
 
@@ -35,7 +36,7 @@ export function levelChip(index: number, configured: boolean): LevelChip | null 
   return configured ? (LEVEL_CHIPS[index] ?? null) : null
 }
 
-export type TileId = 'solar' | 'bought' | 'sold' | 'own'
+export type TileId = 'solar' | 'bought' | 'sold' | 'own' | 'saved'
 
 export interface PlainTile {
   id: TileId
@@ -57,7 +58,65 @@ export function todayTiles(totals: HistoryTotals | null | undefined): PlainTile[
     tiles.push({ id: 'sold', kWh: totals.gridExport, ...(isNumber(totals.compensation) ? { money: totals.compensation } : {}) })
   }
   if (isNumber(totals.selfSufficiency)) tiles.push({ id: 'own', fraction: totals.selfSufficiency })
+  const saved = totals.saved?.total
+  if (isNumber(saved)) tiles.push({ id: 'saved', money: saved })
   return tiles
+}
+
+export type SavingPartId = 'solar' | 'timing'
+
+export interface SavingPart {
+  id: SavingPartId
+  money: number
+  /** Solar: the self-consumed solar. Timing: the priced import. */
+  kWh?: number
+  /** Timing: the average import price it is compared with. */
+  averagePrice?: number
+}
+
+/**
+ * The two parts of what a period saved, each only when the server could work it out: what the solar used at home would
+ * have cost from the grid, and what buying the import when it was bought saved over buying it at the average price.
+ * `negative` says the timing cost money, which the page explains rather than hides.
+ */
+export function savingParts(saved: HistorySaved | null | undefined): { parts: SavingPart[]; negative: boolean } {
+  const parts: SavingPart[] = []
+  if (!saved) return { parts, negative: false }
+  if (isNumber(saved.selfConsumption)) {
+    parts.push({
+      id: 'solar',
+      money: saved.selfConsumption,
+      ...(isNumber(saved.selfConsumedSolar) ? { kWh: saved.selfConsumedSolar } : {})
+    })
+  }
+  if (isNumber(saved.loadShifting)) {
+    parts.push({
+      id: 'timing',
+      money: saved.loadShifting,
+      ...(isNumber(saved.pricedImport) ? { kWh: saved.pricedImport } : {}),
+      ...(isNumber(saved.averageImportPrice) ? { averagePrice: saved.averageImportPrice } : {})
+    })
+  }
+  return { parts, negative: isNumber(saved.loadShifting) && saved.loadShifting < -0.005 }
+}
+
+export interface ForecastNote {
+  /** The forecast of today as this site has learned to correct it: the main figure. */
+  corrected: number
+  /** What the forecast provider said. */
+  raw: number
+  /** Whether the two differ enough to mention the provider's figure. */
+  differs: boolean
+  learnedDays: number | null
+}
+
+/** Today's solar forecast from the engine's last cycle; `null` without one. */
+export function forecastNote(forecast: SolarForecastStatus | null | undefined): ForecastNote | null {
+  if (!forecast || !isNumber(forecast.todayForecastKwh)) return null
+  const raw = forecast.todayForecastKwh
+  const corrected = isNumber(forecast.todayCorrectedKwh) ? forecast.todayCorrectedKwh : raw
+  const days = isNumber(forecast.learnedDays) && forecast.learnedDays > 0 ? forecast.learnedDays : null
+  return { corrected, raw, differs: Math.abs(corrected - raw) > Math.max(0.1, raw * 0.05), learnedDays: days }
 }
 
 export type TimelineVerb = 'on' | 'off' | 'current' | 'power' | 'mode' | 'hold' | 'pause' | 'stop' | 'failed'
@@ -73,6 +132,8 @@ export interface TimelineEntry {
   value: string
   reason: ReasonId | null
   reasonText: string
+  reasonCode?: string
+  reasonParams?: Record<string, unknown>
   icon: string
 }
 
@@ -140,17 +201,28 @@ export function timelineEntries(
       value,
       reason: reason.id,
       reasonText: reason.text,
+      ...(decision.reasonCode ? { reasonCode: decision.reasonCode, reasonParams: decision.reasonParams ?? {} } : {}),
       icon: ICONS[verb]
     })
   }
   return entries.sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
 }
 
-/** What an entry says in a sentence: "Turned Boiler on — spare solar". `t` is the translate function of the page. */
-export function timelineSentence(entry: TimelineEntry, t: (key: string, params?: Record<string, string>) => string): string {
+/**
+ * What an entry says in a sentence: "Set Car 1 to 7 A — 5.0 kW spare solar". `t` is the translate function of the page;
+ * with `fmt` a reason code is worded with its figures, else the reason is told from the engine's text.
+ */
+export function timelineSentence(
+  entry: TimelineEntry,
+  t: (key: string, params?: Record<string, string>) => string,
+  fmt?: ReasonFormat
+): string {
   const watch = entry.watching && entry.verb !== 'failed' ? '.watch' : ''
   let text = t(`energy.page.did.${entry.verb}${watch}`, { name: entry.name, value: entry.value })
-  if (entry.reason === 'text') text += ` — ${entry.reasonText}`
+  const why = fmt ? reasonSentence(entry.reasonCode, entry.reasonParams, fmt) : null
+  const worded = why ? t(why.key, why.params) : ''
+  if (why && worded !== why.key) text += ` — ${worded}`
+  else if (entry.reason === 'text') text += ` — ${entry.reasonText}`
   else if (entry.reason) text += ` — ${t('energy.page.reason.' + entry.reason)}`
   return text
 }

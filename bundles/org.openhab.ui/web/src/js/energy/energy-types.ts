@@ -61,6 +61,22 @@ export interface EnergyCycle {
   participants: number
   outcomes: Record<string, number>
   participantGaps: Record<string, string>
+  /** How the solar forecast of today compares with what the panels made; absent without a forecast. */
+  solarForecast?: SolarForecastStatus | null
+}
+
+export interface SolarForecastStatus {
+  /** The correction of today so far: what was made against what the provider forecast up to now. */
+  factor?: number | null
+  /** The correction learned over the last `learnedDays` days. */
+  learnedFactor?: number | null
+  learnedDays?: number | null
+  todayActualKwh?: number | null
+  /** The provider's forecast for the whole of today. */
+  todayForecastKwh?: number | null
+  /** The forecast for the whole of today as this site has learned to correct it. */
+  todayCorrectedKwh?: number | null
+  peakWatts?: number | null
 }
 
 export interface EnergyDecision {
@@ -74,6 +90,10 @@ export interface EnergyDecision {
   action: string
   trimmedFrom?: string
   reason: string
+  /** A stable name for the reason, so the page can word it itself; absent when the algorithm gives none. */
+  reasonCode?: string
+  /** The figures behind the reason; names end in their unit (`W`, `A`, `KWh`, `S`). */
+  reasonParams?: Record<string, unknown>
   cycle: string
   shadow: boolean
 }
@@ -109,4 +129,62 @@ export interface EnergyFlows {
   battery?: number | null
   house?: number | null
   participants: ParticipantFlow[]
+}
+
+export type BatteryMode = 'GRID_CHARGE' | 'HOLD' | 'SELF_CONSUMPTION'
+
+export interface PlanBatteryWindow {
+  /** One of `BatteryMode`; a later core may add others. */
+  mode: string
+  start: string
+  end: string
+  energyKWh?: number | null
+  pricePaid?: number | null
+  priceCovered?: number | null
+  targetSoc?: number | null
+}
+
+export interface PlanBattery {
+  participantId: string
+  participantLabel?: string
+  plannedAt?: string
+  soc?: number | null
+  capacityKWh?: number | null
+  reserveSoc?: number | null
+  maxSoc?: number | null
+  /** Why there is no price plan, when there is none. */
+  note?: string | null
+  windows: PlanBatteryWindow[]
+}
+
+export interface PlanStart {
+  participantId: string
+  participantLabel?: string
+  algorithmId?: string
+  start: string
+  /** `start` is only the latest moment; it starts earlier on spare solar or cheaper prices. */
+  latest?: boolean
+  deadline?: string | null
+  reason?: string
+  reasonCode?: string
+  reasonParams?: Record<string, unknown>
+  slots?: { start: string; end: string }[]
+}
+
+export interface PlanSolarSlot {
+  start: string
+  end: string
+  rawKWh?: number | null
+  correctedKWh?: number | null
+}
+
+export interface EnergyPlan {
+  generatedAt?: string
+  from?: string
+  to?: string
+  currency?: string | null
+  levels: { start: string; end: string; level: string; price?: number | null }[]
+  batteries: PlanBattery[]
+  starts: PlanStart[]
+  solar: PlanSolarSlot[]
 }

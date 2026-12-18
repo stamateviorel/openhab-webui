@@ -37,6 +37,10 @@
       <f7-block-footer v-else-if="custom" class="padding-horizontal">{{
         $t('energy.setup.fuse.custom', { power: customPower })
       }}</f7-block-footer>
+      <f7-block-footer v-if="result && overrideText" class="padding-horizontal energy-fuse-override">
+        <f7-icon f7="info_circle" size="14" />
+        {{ overrideText }}
+      </f7-block-footer>
 
       <f7-list accordion-list class="energy-setup-more">
         <f7-list-item accordion-item :title="$t('energy.setup.fuse.exact')">
@@ -67,6 +71,9 @@
       min-width 64px
   .energy-fuse-other
     margin-top 12px
+  .energy-fuse-override
+    .icon
+      vertical-align -2px
   .energy-fuse-result
     border-left 4px solid var(--f7-theme-color)
     .card-content
@@ -83,7 +90,17 @@
 <script>
 import EnergyConfigFields from './energy-config-fields.vue'
 
-import { applyFuse, FUSE_AMPS, fuseFromConfig, fuseLabel, kilowatts } from '@/js/energy/energy-setup-plain'
+import {
+  applyFuse,
+  FUSE_AMPS,
+  fuseFromConfig,
+  fuseLabel,
+  fuseOverrides,
+  fuseWatts,
+  hadOwnBudget,
+  kilowatts,
+  voltageOf
+} from '@/js/energy/energy-setup-plain'
 import { SERVICE_ENGINE } from '@/js/energy/energy-setup'
 
 export default {
@@ -118,10 +135,27 @@ export default {
     },
     result() {
       const state = this.state
-      return state.kind === 'fuse' ? { fuse: fuseLabel(state.phases, state.amps), power: kilowatts(state.watts) } : null
+      if (state.kind !== 'fuse') return null
+      // the settings cannot always tell one phase from three when a total of the site's own stands beside the fuse
+      const phases = this.amps === state.amps ? this.phases : state.phases
+      return { fuse: fuseLabel(phases, state.amps), power: kilowatts(fuseWatts(phases, state.amps, voltageOf(this.engine.desired))) }
+    },
+    // a total set before the wizard is the site's own: the fuse is written beside it, never over it
+    ownsBudget() {
+      return !hadOwnBudget(this.engine.original ?? {})
+    },
+    overrideText() {
+      const { budget, phaseBudgets } = fuseOverrides(this.engine.desired, this.ownsBudget)
+      if (budget !== undefined && phaseBudgets)
+        return this.$t('energy.setup.fuse.override.both', { power: kilowatts(budget), phases: phaseBudgets })
+      if (budget !== undefined) return this.$t('energy.setup.fuse.override.budget', { power: kilowatts(budget) })
+      if (phaseBudgets) return this.$t('energy.setup.fuse.override.phases', { phases: phaseBudgets })
+      return ''
     },
     exactParameters() {
-      return ['budget', 'nominalVoltage'].map((name) => this.engine.parameters.find((p) => p.name === name)).filter(Boolean)
+      return ['phaseCurrentLimit', 'budget', 'phaseBudgets', 'nominalVoltage']
+        .map((name) => this.engine.parameters.find((p) => p.name === name))
+        .filter(Boolean)
     }
   },
   methods: {
@@ -141,7 +175,7 @@ export default {
       this.write()
     },
     write() {
-      if (this.amps) applyFuse(this.engine.desired, this.phases, this.amps)
+      if (this.amps) applyFuse(this.engine.desired, this.phases, this.amps, this.ownsBudget)
     }
   }
 }

@@ -9,6 +9,8 @@ import {
   deviceForKind,
   deviceSentence,
   fuseFromConfig,
+  fuseOverrides,
+  hadOwnBudget,
   fuseLabel,
   fuseWatts,
   guessKind,
@@ -43,20 +45,58 @@ describe('main fuse', () => {
     expect(fuseLabel(3, 25)).toBe('3 × 25 A')
   })
 
-  it('writes the total and the phases, and reads them back', () => {
+  it('writes the main fuse per phase and reads it back', () => {
     const config: Record<string, string | number> = {}
     applyFuse(config, 3, 25)
-    expect(config).toEqual({ budget: 17250, phaseBudgets: '1:5750,2:5750,3:5750' })
+    expect(config).toEqual({ phaseCurrentLimit: 25 })
     expect(fuseFromConfig(config)).toEqual({ kind: 'fuse', phases: 3, amps: 25, watts: 17250 })
     clearFuse(config)
     expect(fuseFromConfig(config)).toEqual({ kind: 'none' })
   })
 
-  it('uses the nominal voltage of the site', () => {
+  it('adds the total for a single phase, because the engine counts three', () => {
     const config: Record<string, string | number> = { nominalVoltage: 240 }
     applyFuse(config, 1, 20)
-    expect(config.budget).toBe(4800)
-    expect(config.phaseBudgets).toBe('1:4800')
+    expect(config).toEqual({ nominalVoltage: 240, phaseCurrentLimit: 20, budget: 4800 })
+    expect(fuseFromConfig(config)).toEqual({ kind: 'fuse', phases: 1, amps: 20, watts: 4800 })
+    applyFuse(config, 3, 20)
+    expect(config).toEqual({ nominalVoltage: 240, phaseCurrentLimit: 20 })
+  })
+
+  it('counts the phases that have a current Item', () => {
+    expect(fuseFromConfig({ phaseCurrentLimit: 32, phaseCurrentItems: '1:Amps_L1' })).toEqual({
+      kind: 'fuse',
+      phases: 1,
+      amps: 32,
+      watts: 7360
+    })
+  })
+
+  it('leaves the limits a site set itself alone and names them', () => {
+    const config: Record<string, string | number> = { budget: 17250, phaseBudgets: '1:5750,2:5750,3:5750' }
+    expect(hadOwnBudget(config)).toBe(true)
+    applyFuse(config, 3, 32, false)
+    expect(config).toEqual({ budget: 17250, phaseBudgets: '1:5750,2:5750,3:5750', phaseCurrentLimit: 32 })
+    applyFuse(config, 1, 32, false)
+    expect(config.budget).toBe(17250)
+    expect(fuseOverrides(config, false)).toEqual({ budget: 17250, phaseBudgets: '1:5750,2:5750,3:5750' })
+    expect(fuseOverrides({ budget: 7360, phaseCurrentLimit: 32 }, true)).toEqual({})
+    expect(hadOwnBudget({})).toBe(false)
+  })
+
+  it('still reads a fuse written as power limits', () => {
+    expect(fuseFromConfig({ budget: 17250, phaseBudgets: '1:5750,2:5750,3:5750' })).toEqual({
+      kind: 'fuse',
+      phases: 3,
+      amps: 25,
+      watts: 17250
+    })
+    expect(fuseFromConfig({ budget: 4800, phaseBudgets: '1:4800', nominalVoltage: 240 })).toEqual({
+      kind: 'fuse',
+      phases: 1,
+      amps: 20,
+      watts: 4800
+    })
   })
 
   it('finds a common fuse from the total alone', () => {

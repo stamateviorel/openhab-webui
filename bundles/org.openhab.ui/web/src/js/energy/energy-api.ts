@@ -3,7 +3,7 @@ import api from '@/js/openhab/api'
 import { serviceUpdate } from './energy-diff'
 import { ITEM_SINK } from './energy-live'
 import type { ConfigValue } from './energy-files'
-import type { EnergyFlows, EnergyParticipants, EnergyStatus } from './energy-types'
+import type { EnergyFlows, EnergyParticipants, EnergyPlan, EnergyStatus } from './energy-types'
 
 /**
  * Client of the energy REST API. A core without the energy framework answers 404 (or 503 while the engine is not
@@ -33,6 +33,20 @@ export async function getEnergyFlows(): Promise<EnergyFlows | null> {
   const data = await readOrNull<EnergyFlows>('/rest/energy/flows')
   if (!data) return null
   return { ...data, participants: data.participants ?? [] }
+}
+
+/** What the energy management plans for the coming hours, with every section a list; `null` on a core without a plan. */
+export async function getEnergyPlan(hours: number = 36): Promise<EnergyPlan | null> {
+  const data = await readOrNull<Partial<EnergyPlan>>(`/rest/energy/plan?hours=${hours}`)
+  if (!data) return null
+  const list = <T>(value: T[] | undefined): T[] => (Array.isArray(value) ? value : [])
+  return {
+    ...data,
+    levels: list(data.levels),
+    batteries: list(data.batteries).map((b) => ({ ...b, windows: list(b.windows) })),
+    starts: list(data.starts),
+    solar: list(data.solar)
+  }
 }
 
 /** Asks the engine for an out-of-schedule cycle. Rejects when the engine refuses (stopped, too soon, not installed). */

@@ -20,8 +20,33 @@
         </template>
         <template #footer>
           <span :title="d.cycle">{{ ago(d) }}</span>
-          · {{ humanize(d.algorithmId) }}
           <span v-if="d.shadow"> · {{ $t('energy.decisions.shadow') }}</span>
+          ·
+          <a href="#" class="energy-decision-more" :aria-expanded="!!open[d.key]" @click.prevent="toggle(d.key)">
+            {{ $t(open[d.key] ? 'energy.decisions.details.hide' : 'energy.decisions.details.show') }}
+          </a>
+          <dl v-if="open[d.key]" class="energy-decision-details">
+            <dt>{{ $t('energy.decisions.details.algorithm') }}</dt>
+            <dd>
+              {{ humanize(d.algorithmId) }} <code>{{ d.algorithmId }}</code>
+            </dd>
+            <dt>{{ $t('energy.decisions.details.priority') }}</dt>
+            <dd>{{ d.priority }}</dd>
+            <template v-if="d.reasonCode">
+              <dt>{{ $t('energy.decisions.details.code') }}</dt>
+              <dd>
+                <code>{{ d.reasonCode }}</code>
+              </dd>
+            </template>
+            <template v-if="d.reason && reasonOf(d) !== d.reason">
+              <dt>{{ $t('energy.decisions.details.engine') }}</dt>
+              <dd>{{ d.reason }}</dd>
+            </template>
+            <template v-if="d.trimmedFrom">
+              <dt>{{ $t('energy.decisions.details.proposed') }}</dt>
+              <dd>{{ d.trimmedFrom }}</dd>
+            </template>
+          </dl>
         </template>
       </f7-list-item>
     </f7-list>
@@ -45,6 +70,16 @@
     color var(--f7-list-item-footer-text-color)
   .item-text
     -webkit-line-clamp 3
+  .energy-decision-details
+    display grid
+    grid-template-columns max-content minmax(0, 1fr)
+    gap 2px 10px
+    margin 6px 0 0
+    dt
+      font-weight 600
+    dd
+      margin 0
+      overflow-wrap anywhere
   .energy-decision-status
     height 20px
     font-size 11px
@@ -62,7 +97,9 @@
 </style>
 
 <script>
+import { reasonFormat } from '@/js/energy/dashboard-format'
 import { actionVerb, stopVerb, humanize, humanizeDurations, relativeTime, statusColor, statusLabel } from '@/js/energy/energy-format'
+import { capitalized, reasonSentence } from '@/js/energy/energy-reasons'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
 
 const STATUS_ICONS = {
@@ -85,7 +122,17 @@ export default {
     /** The current time in ms, so relative times move on. */
     now: { type: Number, default: () => Date.now() },
     /** The unit symbol of the controlled Item by participant id, so that a stop reads "Pause (0 A)". */
-    units: { type: Object, default: () => ({}) }
+    units: { type: Object, default: () => ({}) },
+    /** The currency of the prices a reason names. */
+    currency: { type: String, default: null }
+  },
+  data() {
+    return { open: {} }
+  },
+  computed: {
+    format() {
+      return reasonFormat(useRuntimeStore().locale, this.currency, (key, params) => this.$t(key, params), this.now)
+    }
   },
   methods: {
     humanize,
@@ -102,8 +149,14 @@ export default {
       }
       return this.$t(`energy.decisions.verb.${id}`, { value })
     },
+    // a reason the page has words for is told with its figures; any other keeps the engine's own text
     reasonOf(decision) {
-      return humanizeDurations(decision.reason)
+      const why = reasonSentence(decision.reasonCode, decision.reasonParams, this.format)
+      const text = why ? this.$t(why.key, why.params) : ''
+      return why && text !== why.key ? capitalized(text) : humanizeDurations(decision.reason)
+    },
+    toggle(key) {
+      this.open = { ...this.open, [key]: !this.open[key] }
     },
     ago(decision) {
       return relativeTime(decision.cycle, this.now, useRuntimeStore().locale)

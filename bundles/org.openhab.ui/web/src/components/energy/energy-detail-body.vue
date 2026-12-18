@@ -246,6 +246,7 @@ import { batteryDirection, formatPower, gridDirection, isNumber, relativeTime, r
 import { consumerChip } from '@/js/energy/energy-flow'
 import { engineState } from '@/js/energy/energy-live'
 import { timelineEntries, timelineSentence } from '@/js/energy/energy-plain'
+import { reasonFormat } from '@/js/energy/dashboard-format'
 import { useHistoryData } from '@/js/energy/history-data'
 import { participantChart, participantSummary } from '@/js/energy/history-participant'
 import { PERIOD_KINDS, containsNow, firstDayOfWeek, isFuture, periodLabel, periodRange, shiftAnchor } from '@/js/energy/history-period'
@@ -372,12 +373,14 @@ export default {
       if (this.target.kind !== 'device') return []
       const mine = sortedDecisions().filter((d) => d.participantId === this.target.id)
       const names = { [this.target.id]: this.name }
+      const t = (key, params) => this.$t(key, params)
+      const format = reasonFormat(this.locale, this.history?.totals?.currency, t, this.now)
       return timelineEntries(mine, names, this.units, this.now, true)
         .slice(0, 3)
         .map((entry) => ({
           key: entry.key,
           icon: entry.icon,
-          text: timelineSentence(entry, (key, params) => this.$t(key, params)),
+          text: timelineSentence(entry, t, format),
           ago: relativeTime(entry.time, this.now, this.locale)
         }))
     },

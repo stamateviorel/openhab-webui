@@ -3,7 +3,7 @@ import { profileOf } from '@/assets/definitions/metadata/energy.js'
 import type { ConfigMap, ConfigValue, EnergyDeclaration } from './energy-files'
 import { dayNightOf } from './energy-prices'
 import { PRIORITY_STEP } from './energy-priorities'
-import { fuseFromBudgets, phaseBudgetsFor, DEFAULT_VOLTAGE, deviceDefaults, type SetupItem } from './energy-setup'
+import { fuseFromBudgets, DEFAULT_VOLTAGE, deviceDefaults, type SetupItem } from './energy-setup'
 
 /** The fuse sizes people have at home, offered as buttons. */
 export const FUSE_AMPS = [16, 20, 25, 32, 40, 50, 63]
@@ -41,12 +41,34 @@ export type FuseState =
   | { kind: 'fuse'; phases: number; amps: number; watts: number }
   | { kind: 'custom'; watts?: number }
 
+/** The nominal voltage of the site, or the default. */
+export function voltageOf(config: ConfigMap): number {
+  return numberOf(config.nominalVoltage) && Number(config.nominalVoltage) > 0 ? Number(config.nominalVoltage) : DEFAULT_VOLTAGE
+}
+
+/** How many phases the engine counts for its fuse: those with a current Item, or three. */
+function limitPhases(config: ConfigMap, amps: number, voltage: number): number {
+  const items = String(config.phaseCurrentItems ?? '')
+    .split(',')
+    .filter((entry) => /^\s*\d+\s*:/.test(entry))
+  if (items.length) return Math.min(items.length, 3)
+  // a single phase is told by the total the wizard writes beside the fuse, because the engine would count three
+  const budget = numberOf(config.budget)
+  return budget !== undefined && Math.abs(budget - fuseWatts(1, amps, voltage)) <= 1 ? 1 : 3
+}
+
 /**
- * The main fuse the engine settings describe. A fuse is only recognised when every phase has the same budget, or when
- * the total fits a common fuse; anything else is a custom limit that the page leaves alone until a fuse is chosen.
+ * The main fuse the engine settings describe. The main fuse per phase (`phaseCurrentLimit`) comes first; older settings
+ * that only hold power limits are recognised when every phase has the same budget, or when the total fits a common fuse.
+ * Anything else is a custom limit that the page leaves alone until a fuse is chosen.
  */
 export function fuseFromConfig(config: ConfigMap): FuseState {
-  const voltage = numberOf(config.nominalVoltage) && Number(config.nominalVoltage) > 0 ? Number(config.nominalVoltage) : DEFAULT_VOLTAGE
+  const voltage = voltageOf(config)
+  const limit = numberOf(config.phaseCurrentLimit)
+  if (limit !== undefined && limit > 0) {
+    const phases = limitPhases(config, limit, voltage)
+    return { kind: 'fuse', phases, amps: limit, watts: fuseWatts(phases, limit, voltage) }
+  }
   const budget = numberOf(config.budget)
   const perPhase = fuseFromBudgets(config.phaseBudgets, voltage)
   if (perPhase) {
@@ -64,15 +86,36 @@ export function fuseFromConfig(config: ConfigMap): FuseState {
   return { kind: 'custom', watts: budget }
 }
 
-/** Writes a fuse into the engine settings: the total budget, and the budget of each phase. */
-export function applyFuse(config: ConfigMap, phases: number, amps: number): void {
-  const voltage = numberOf(config.nominalVoltage) && Number(config.nominalVoltage) > 0 ? Number(config.nominalVoltage) : DEFAULT_VOLTAGE
-  config.budget = fuseWatts(phases, amps, voltage)
-  config.phaseBudgets = phaseBudgetsFor(phases, amps, voltage)
+/**
+ * Writes a fuse into the engine settings as the main fuse per phase; the engine works out the total from it. The engine
+ * counts three phases, so a single phase also gets its total, unless the settings already held a total of their own:
+ * `ownsBudget` is false then, and a total or per-phase limits set before are never changed here.
+ */
+export function applyFuse(config: ConfigMap, phases: number, amps: number, ownsBudget: boolean = true): void {
+  config.phaseCurrentLimit = amps
+  if (!ownsBudget) return
+  if (phases === 1) config.budget = fuseWatts(1, amps, voltageOf(config))
+  else delete config.budget
+}
+
+/** The power limits set beside the fuse, which win over it: a total, and limits per phase. */
+export function fuseOverrides(config: ConfigMap, ownsBudget: boolean): { budget?: number; phaseBudgets?: string } {
+  const overrides: { budget?: number; phaseBudgets?: string } = {}
+  const budget = numberOf(config.budget)
+  if (!ownsBudget && budget !== undefined) overrides.budget = budget
+  const phaseBudgets = String(config.phaseBudgets ?? '').trim()
+  if (phaseBudgets) overrides.phaseBudgets = phaseBudgets
+  return overrides
+}
+
+/** Whether a total the settings had before the wizard is theirs to keep. */
+export function hadOwnBudget(original: ConfigMap): boolean {
+  return numberOf(original.budget) !== undefined
 }
 
 /** Takes the fuse limits out of the engine settings. */
 export function clearFuse(config: ConfigMap): void {
+  delete config.phaseCurrentLimit
   delete config.budget
   delete config.phaseBudgets
 }

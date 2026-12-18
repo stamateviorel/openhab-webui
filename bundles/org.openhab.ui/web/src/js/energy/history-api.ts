@@ -51,6 +51,7 @@ export function normalizeHistory(data: Partial<EnergyHistory>): EnergyHistory {
     totals: data.totals ?? {},
     consumers: Array.isArray(data.consumers) ? data.consumers : [],
     solarForecast: Array.isArray(data.solarForecast) ? data.solarForecast : null,
+    savingsBasis: data.savingsBasis && typeof data.savingsBasis === 'object' ? data.savingsBasis : null,
     warnings: Array.isArray(data.warnings) ? data.warnings : [],
     incomplete: data.incomplete === true
   }

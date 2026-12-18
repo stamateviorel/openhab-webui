@@ -12,6 +12,19 @@ export interface HistoryFigures {
   consumers?: Record<string, number | null>
   cost?: number | null
   compensation?: number | null
+  saved?: HistorySaved | null
+}
+
+/** What the site saved, in the currency of the totals. Absent or null: it could not be worked out. */
+export interface HistorySaved {
+  /** What buying the import when it was bought saved over buying it evenly over the period; negative when it cost more. */
+  loadShifting?: number | null
+  averageImportPrice?: number | null
+  pricedImport?: number | null
+  selfConsumedSolar?: number | null
+  /** What the self-consumed solar would have cost from the grid in the same hours. */
+  selfConsumption?: number | null
+  total?: number | null
 }
 
 export interface HistoryBucket extends HistoryFigures {
@@ -47,6 +60,8 @@ export interface EnergyHistory {
   totals: HistoryTotals
   consumers: HistoryConsumer[]
   solarForecast?: HistorySolarSlot[] | null
+  /** How each figure of `saved` is worked out, in the server's words, by its name. */
+  savingsBasis?: Record<string, string> | null
   warnings: string[]
   /** The server is still building rollups for part of the period: the answer is worth asking for again soon. */
   incomplete?: boolean

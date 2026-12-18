@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { levelChip, managerLine, timelineEntries, timelineSentence, todayTiles } from './energy-plain'
+import { forecastNote, levelChip, managerLine, savingParts, timelineEntries, timelineSentence, todayTiles } from './energy-plain'
+import type { ReasonFormat } from './energy-reasons'
 import type { EnergyDecision } from './energy-types'
 
 describe('managerLine', () => {
@@ -93,6 +94,17 @@ describe('timelineEntries', () => {
     expect(timelineSentence(watched, t)).toContain(' — because')
   })
 
+  it('words a reason code with its figures, and falls back to the text when there are no words for it', () => {
+    const fmt = { power: (w: number) => `${w / 1000} kW` } as ReasonFormat
+    const t = (key: string, params?: Record<string, string>) =>
+      key === 'energy.why.SURPLUS_SETPOINT' ? `${params?.surplusW} spare solar` : `${params?.name ?? ''} ${params?.value ?? ''}`.trim()
+    const coded = decision({ action: 'current=7 A', reason: 'whatever', reasonCode: 'SURPLUS_SETPOINT', reasonParams: { surplusW: 5000 } })
+    const [entry] = timelineEntries([coded], { Boiler_Switch: 'Car 1' }, {}, now)
+    expect(timelineSentence(entry, t, fmt)).toBe('Car 1 7 A — 5 kW spare solar')
+    const [plain] = timelineEntries([decision({ reason: 'a script said so', reasonCode: 'SCRIPTED' })], {}, {}, now)
+    expect(timelineSentence(plain, t, fmt)).toBe('Boiler_Switch — a script said so')
+  })
+
   it('reads a stop in amps as a pause', () => {
     const entries = timelineEntries([decision({ action: 'stop', status: 'STOPPED' })], {}, { Boiler_Switch: 'A' }, now)
     expect(entries[0].verb).toBe('pause')
@@ -111,5 +123,52 @@ describe('timelineEntries', () => {
     expect(
       timelineEntries([decision({ cycle: yesterday }), decision({ status: 'SUPERSEDED' }), decision({ status: 'DEFERRED' })], {}, {}, now)
     ).toEqual([])
+  })
+})
+
+describe('savings', () => {
+  it('adds a saved tile from the total', () => {
+    const tiles = todayTiles({ gridImport: 91.7, saved: { total: 0.69, loadShifting: -0.42, selfConsumption: 1.11 } })
+    expect(tiles.at(-1)).toEqual({ id: 'saved', money: 0.69 })
+    expect(todayTiles({ gridImport: 1, saved: { selfConsumption: 1 } }).map((t) => t.id)).toEqual(['bought'])
+  })
+
+  it('splits the saving into solar and timing and says when timing cost money', () => {
+    const { parts, negative } = savingParts({
+      loadShifting: -0.4174,
+      averageImportPrice: 0.3043,
+      pricedImport: 91.68,
+      selfConsumedSolar: 3.56,
+      selfConsumption: 1.109,
+      total: 0.6916
+    })
+    expect(negative).toBe(true)
+    expect(parts).toEqual([
+      { id: 'solar', money: 1.109, kWh: 3.56 },
+      { id: 'timing', money: -0.4174, kWh: 91.68, averagePrice: 0.3043 }
+    ])
+    expect(savingParts({ loadShifting: 0.62 }).negative).toBe(false)
+    expect(savingParts(null)).toEqual({ parts: [], negative: false })
+    expect(savingParts({ loadShifting: null, selfConsumption: 2 }).parts.map((p) => p.id)).toEqual(['solar'])
+  })
+})
+
+describe('forecastNote', () => {
+  it('gives the corrected forecast first and tells whether the provider differs', () => {
+    expect(forecastNote({ todayForecastKwh: 8.39, todayCorrectedKwh: 3.56, learnedDays: 6 })).toEqual({
+      corrected: 3.56,
+      raw: 8.39,
+      differs: true,
+      learnedDays: 6
+    })
+    expect(forecastNote({ todayForecastKwh: 8, todayCorrectedKwh: 8.02, learnedDays: 0 })).toEqual({
+      corrected: 8.02,
+      raw: 8,
+      differs: false,
+      learnedDays: null
+    })
+    expect(forecastNote({ todayForecastKwh: 5 })?.corrected).toBe(5)
+    expect(forecastNote(null)).toBeNull()
+    expect(forecastNote({ factor: 0.4 })).toBeNull()
   })
 })

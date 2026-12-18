@@ -92,11 +92,38 @@
         </f7-card-header>
         <f7-card-content>
           <div v-if="tiles.length" class="energy-tiles">
-            <div v-for="tile in tiles" :key="tile.id" class="energy-tile" :class="'tile-' + tile.id">
-              <div class="energy-tile-caption">{{ $t('energy.page.tile.' + tile.id) }}</div>
+            <component
+              :is="tile.info ? 'button' : 'div'"
+              v-for="tile in tiles"
+              :key="tile.id"
+              :type="tile.info ? 'button' : undefined"
+              class="energy-tile"
+              :class="['tile-' + tile.id, { 'energy-tile-open': tileInfo === tile.id, 'energy-tile-negative': tile.negative }]"
+              :aria-expanded="tile.info ? tileInfo === tile.id : undefined"
+              @click="tile.info && (tileInfo = tileInfo === tile.id ? null : tile.id)">
+              <div class="energy-tile-caption">
+                <span>{{ $t('energy.page.tile.' + tile.id) }}</span>
+                <f7-icon v-if="tile.info" f7="info_circle" size="13" />
+              </div>
               <div class="energy-tile-value">{{ tile.value }}</div>
               <div class="energy-tile-sub">{{ tile.sub }}</div>
-            </div>
+            </component>
+          </div>
+          <div v-if="tileInfo === 'saved' && savedInfo" class="energy-tile-info">
+            <p v-for="part in savedInfo.parts" :key="part.id">{{ part.text }}</p>
+            <p>{{ $t('energy.page.saved.total', { money: savedInfo.total }) }}</p>
+            <details v-if="savedInfo.basis.length" class="energy-tile-basis">
+              <summary>{{ $t('energy.page.saved.basis') }}</summary>
+              <dl>
+                <template v-for="entry in savedInfo.basis" :key="entry.name">
+                  <dt>{{ entry.name }}</dt>
+                  <dd>{{ entry.text }}</dd>
+                </template>
+              </dl>
+            </details>
+          </div>
+          <div v-if="tileInfo === 'solar' && solarInfo" class="energy-tile-info">
+            <p>{{ solarInfo }}</p>
           </div>
           <div v-else class="energy-card-empty">{{ $t('energy.page.tiles.none') }}</div>
         </f7-card-content>
@@ -129,6 +156,15 @@
         </f7-card-content>
       </f7-card>
 
+      <f7-card v-if="showLive && comingUp.length" class="energy-coming-up-card">
+        <f7-card-header class="energy-card-header">
+          <span>{{ $t('energy.plan.title') }}</span>
+        </f7-card-header>
+        <f7-card-content>
+          <energy-coming-up :lines="comingUp" />
+        </f7-card-content>
+      </f7-card>
+
       <div
         v-for="(segment, index) in segments"
         :key="index"
@@ -151,7 +187,7 @@
             <f7-link popup-close>{{ $t('dialogs.close') }}</f7-link>
           </f7-nav-right>
         </f7-navbar>
-        <energy-decisions :decisions="decisions" :names="names" :units="units" :now="now" />
+        <energy-decisions :decisions="decisions" :names="names" :units="units" :now="now" :currency="currency" />
       </f7-page>
     </f7-popup>
 
@@ -203,6 +239,8 @@
       order 5
     .energy-timeline-card
       order 6
+    .energy-coming-up-card
+      order 7
     .energy-details
       order 8
   .energy-area-full
@@ -324,6 +362,13 @@
     gap 8px
   .energy-tile
     --tile-color var(--f7-color-gray)
+    display block
+    width 100%
+    margin 0
+    font inherit
+    color inherit
+    text-align left
+    border none
     padding 8px 10px
     border-radius var(--f7-card-border-radius)
     background var(--f7-page-bg-color)
@@ -337,9 +382,38 @@
       --tile-color var(--f7-color-green)
     &.tile-own
       --tile-color var(--f7-color-teal)
+    &.tile-saved
+      --tile-color var(--f7-color-purple)
+    &.energy-tile-negative .energy-tile-sub
+      color var(--f7-color-orange)
+    &.energy-tile-open
+      outline 2px solid var(--tile-color)
+  button.energy-tile
+    cursor pointer
   .energy-tile-caption
+    display flex
+    align-items center
+    gap 4px
     font-size 13px
     color var(--f7-list-item-footer-text-color)
+  .energy-tile-info
+    margin-top 8px
+    padding 8px 12px
+    border-radius var(--f7-card-border-radius)
+    background var(--f7-page-bg-color)
+    font-size 13px
+    p
+      margin 0 0 6px
+    .energy-tile-basis
+      color var(--f7-list-item-footer-text-color)
+      summary
+        cursor pointer
+      dl
+        margin 6px 0 0
+      dt
+        font-family monospace
+      dd
+        margin 0 0 6px
   .energy-tile-value
     font-size 20px
     line-height 1.2
@@ -413,6 +487,9 @@
       .energy-timeline-card
         grid-column span 4
         order 6
+      .energy-coming-up-card
+        grid-column span 4
+        order 7
     .energy-columns > *
       grid-column span 4
   @media (min-width 768px) and (max-width 1279px)
@@ -428,6 +505,8 @@
         order 5
       .energy-timeline-card
         order 6
+      .energy-coming-up-card
+        order 7
 </style>
 
 <script>
@@ -435,6 +514,7 @@ import { computed, provide, ref } from 'vue'
 
 import EnergyDashboardEditor from '@/components/energy/energy-dashboard-editor.vue'
 import EnergyDetailSheet from '@/components/energy/energy-detail-sheet.vue'
+import EnergyComingUp from '@/components/energy/energy-coming-up.vue'
 import EnergyDecisions from '@/components/energy/energy-decisions.vue'
 import EnergyDistribution from '@/components/energy/energy-distribution.vue'
 import EnergyHistoryState from '@/components/energy/energy-history-state.vue'
@@ -452,11 +532,13 @@ import { cardConfig, cardSettings, visibleCards } from '@/js/energy/dashboard-ca
 import { INSPECT } from '@/js/energy/dashboard-detail'
 import { useHistoryData } from '@/js/energy/history-data'
 import { acquireLive, live, refreshStatus, releaseLive, sortedDecisions } from '@/js/energy/dashboard-live'
-import { getEnergyConfig, getItemUnits, setItemSink, updateServiceSettings } from '@/js/energy/energy-api'
+import { getEnergyConfig, getEnergyPlan, getItemUnits, setItemSink, updateServiceSettings } from '@/js/energy/energy-api'
+import { planFormat, reasonFormat } from '@/js/energy/dashboard-format'
+import { planLines } from '@/js/energy/energy-plan'
 import { canFixSink, engineState, levelThresholdsSet, partlyLive, withShadow } from '@/js/energy/energy-live'
 import { sharedAnchor, sharedPeriod, tickClock, usePeriod } from '@/js/energy/dashboard-period'
 import { formatPower, levelIndex } from '@/js/energy/energy-format'
-import { levelChip, managerLine, timelineEntries, timelineSentence, todayTiles } from '@/js/energy/energy-plain'
+import { forecastNote, levelChip, managerLine, savingParts, timelineEntries, timelineSentence, todayTiles } from '@/js/energy/energy-plain'
 import { containsNow, firstDayOfWeek, periodLabel, periodRange } from '@/js/energy/history-period'
 import { formatKwh, formatMoney, formatPercent } from '@/js/energy/history-transform'
 import oh from '@/js/openhab'
@@ -469,6 +551,8 @@ import { showConfirmDialog, showToast } from '@/js/dialog-promises'
 const contextCache = new WeakMap()
 
 const ENGINE_SERVICE_URI = '/rest/services/org.openhab.core.energy/config'
+/** The plan is made again every cycle, but changes slowly: it is read at most this often. */
+const PLAN_REFRESH_MS = 60000
 
 const widgets = {
   'oh-energy-usage-card': OhEnergyUsageCard,
@@ -496,6 +580,7 @@ export default {
     EnergyStaleReadings,
     OhEnergyUsageCard,
     EnergyDashboardEditor,
+    EnergyComingUp,
     EnergyDecisions,
     EnergyDetailSheet,
     EnergyDistribution,
@@ -538,7 +623,10 @@ export default {
       logOpen: false,
       heroMode: 'now',
       engineConfig: null,
-      levelConfig: null
+      levelConfig: null,
+      plan: null,
+      planReadAt: 0,
+      tileInfo: null
     }
   },
   computed: {
@@ -600,18 +688,87 @@ export default {
     tiles() {
       const totals = this.history?.totals
       const money = (value) => (value === undefined ? '' : formatMoney(value, totals?.currency, this.locale))
-      return todayTiles(totals).map((tile) => ({
-        id: tile.id,
-        value: tile.fraction === undefined ? formatKwh(tile.kWh, this.locale) : formatPercent(tile.fraction, this.locale),
-        sub: tile.id === 'own' ? this.$t('energy.page.tile.ownNote') : money(tile.money)
-      }))
+      return todayTiles(totals).map((tile) => {
+        if (tile.id === 'saved') {
+          const { parts, negative } = savingParts(totals?.saved)
+          const timing = parts.find((p) => p.id === 'timing')
+          return {
+            id: tile.id,
+            value: money(tile.money),
+            sub: negative
+              ? this.$t('energy.page.tile.savedNegative', { money: money(timing.money) })
+              : this.$t('energy.page.tile.savedNote'),
+            negative,
+            info: parts.length > 0
+          }
+        }
+        const forecast = tile.id === 'solar' ? this.forecast : null
+        let sub = tile.id === 'own' ? this.$t('energy.page.tile.ownNote') : money(tile.money)
+        if (forecast) {
+          const corrected = formatKwh(forecast.corrected, this.locale)
+          sub = forecast.differs
+            ? this.$t('energy.page.tile.forecastProvider', { forecast: corrected, provider: formatKwh(forecast.raw, this.locale) })
+            : this.$t('energy.page.tile.forecast', { forecast: corrected })
+        }
+        return {
+          id: tile.id,
+          value: tile.fraction === undefined ? formatKwh(tile.kWh, this.locale) : formatPercent(tile.fraction, this.locale),
+          sub,
+          info: !!forecast
+        }
+      })
+    },
+    currency() {
+      return this.plan?.currency || this.history?.totals?.currency || null
+    },
+    // today's forecast belongs to today: another period has its own figures
+    forecast() {
+      return this.showLive ? forecastNote(this.cycle?.solarForecast) : null
+    },
+    solarInfo() {
+      const forecast = this.forecast
+      if (!forecast) return ''
+      const params = {
+        forecast: formatKwh(forecast.corrected, this.locale),
+        provider: formatKwh(forecast.raw, this.locale),
+        days: String(forecast.learnedDays ?? '')
+      }
+      if (!forecast.differs) return this.$t('energy.page.forecast.same', params)
+      return this.$t(forecast.learnedDays ? 'energy.page.forecast.learned' : 'energy.page.forecast.corrected', params)
+    },
+    savedInfo() {
+      const totals = this.history?.totals
+      const { parts, negative } = savingParts(totals?.saved)
+      if (!parts.length) return null
+      const money = (value) => formatMoney(value, totals?.currency, this.locale)
+      const texts = parts.map((part) => {
+        const params = {
+          money: money(part.money),
+          amount: money(Math.abs(part.money)),
+          energy: part.kWh === undefined ? '' : formatKwh(part.kWh, this.locale),
+          price: part.averagePrice === undefined ? '' : money(part.averagePrice) + '/kWh'
+        }
+        const key = part.id === 'solar' ? 'solar' : negative ? 'timingNegative' : 'timing'
+        return { id: part.id, text: this.$t('energy.page.saved.' + key, params) }
+      })
+      const basis = Object.entries(this.history?.savingsBasis ?? {})
+        .filter(([, text]) => typeof text === 'string' && text)
+        .map(([name, text]) => ({ name, text }))
+      return { parts: texts, total: money(totals?.saved?.total), basis }
+    },
+    comingUp() {
+      const t = (key, params) => this.$t(key, params)
+      const learned = this.cycle?.solarForecast?.learnedDays
+      return planLines(this.plan, this.now, planFormat(this.locale, this.plan?.currency, t, this.now), learned ?? null)
     },
     timeline() {
+      const t = (key, params) => this.$t(key, params)
+      const format = reasonFormat(this.locale, this.currency, t, this.now)
       return timelineEntries(this.decisions, this.names, this.units, this.now).map((entry) => {
         return {
           key: entry.key,
           icon: entry.icon,
-          text: timelineSentence(entry, (key, params) => this.$t(key, params)),
+          text: timelineSentence(entry, t, format),
           clock: new Date(entry.time).toLocaleTimeString(this.locale, { hour: '2-digit', minute: '2-digit' })
         }
       })
@@ -682,6 +839,7 @@ export default {
     // the settings are read again when a cycle ran, which is when a change made in the settings shows
     'cycle.timestamp'() {
       void this.loadSettings()
+      if (Date.now() - this.planReadAt >= PLAN_REFRESH_MS) void this.loadPlan()
     },
     // another period than today is about the charts, so they are open
     showLive: {
@@ -701,9 +859,14 @@ export default {
   mounted() {
     acquireLive()
     void this.loadSettings()
+    void this.loadPlan()
     // a tab kept open overnight shows the new day as soon as it is back
     tickClock()
-    this.clockTimer = setInterval(() => (this.now = Date.now()), 15000)
+    this.clockTimer = setInterval(() => {
+      this.now = Date.now()
+      // without cycles (a stopped engine) the plan still moves on with the clock
+      if (!document.hidden && this.now - this.planReadAt >= 5 * PLAN_REFRESH_MS) void this.loadPlan()
+    }, 15000)
   },
   beforeUnmount() {
     clearInterval(this.clockTimer)
@@ -714,6 +877,10 @@ export default {
     // the target stays until the sheet is gone, so that it does not empty while it slides away
     closeDetail() {
       this.detailOpen = false
+    },
+    async loadPlan() {
+      this.planReadAt = Date.now()
+      this.plan = await getEnergyPlan()
     },
     async loadSettings() {
       if (!this.isAdmin) return
