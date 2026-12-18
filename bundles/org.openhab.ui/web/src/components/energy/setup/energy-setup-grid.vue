@@ -22,7 +22,7 @@
       </f7-card>
 
       <f7-list accordion-list class="energy-setup-more">
-        <f7-list-item accordion-item :title="$t('energy.setup.grid.more')">
+        <f7-list-item accordion-item :title="$t(showPrices ? 'energy.setup.grid.more' : 'energy.setup.grid.more.noprices')">
           <f7-accordion-content>
             <template v-if="draft.grid">
               <f7-block-title>{{ $t('energy.setup.meter.title') }}</f7-block-title>
@@ -57,7 +57,7 @@
               </f7-list>
             </template>
 
-            <energy-setup-prices :items="items" :services="services" />
+            <energy-setup-prices v-if="showPrices" :items="items" :services="services" />
           </f7-accordion-content>
         </f7-list-item>
       </f7-list>
@@ -88,6 +88,8 @@ export default {
     originals: { type: Object, required: true },
     services: { type: Object, required: true },
     states: { type: Object, required: true },
+    /** Whether the prices are asked here; the wizard asks them in a step of their own when the goal is to save. */
+    showPrices: { type: Boolean, default: true },
     f7router: Object
   },
   computed: {

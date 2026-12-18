@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { cfgLines } from './energy-files'
 import { serviceUpdate } from './energy-diff'
-import { feedInMode, importMode, setFeedInMode, setImportMode, syncComponents } from './energy-prices'
+import { dayNightOf, feedInMode, importMode, isTimeOfDay, setDayNight, setFeedInMode, setImportMode, syncComponents } from './energy-prices'
+import { priceSentences } from './energy-setup-plain'
 
 describe('energy price choices', () => {
   it('reads the choices from the configuration', () => {
@@ -66,5 +67,45 @@ describe('energy price choices', () => {
       'org.openhab.core.energy.price:feedInFixedPrice=0.05',
       'org.openhab.core.energy.price:fixedPrice=0.3'
     ])
+  })
+})
+
+describe('day and night price', () => {
+  it('writes a night price with a day window and reads it back', () => {
+    const config: Record<string, unknown> = { currency: 'EUR' }
+    setDayNight(config as never, { night: 0.22, day: 0.31, from: '07:00', to: '22:00' })
+    expect(config).toEqual({ currency: 'EUR', fixedPrice: 0.22, tariffPeriods: ['day;;;07:00;22:00;0.09'] })
+    expect(dayNightOf(config as never)).toEqual({ night: 0.22, day: 0.31, from: '07:00', to: '22:00' })
+    expect(importMode(config as never)).toBe('daynight')
+    expect(priceSentences(config as never)[0]).toEqual({
+      key: 'price.buy.daynight',
+      params: { day: '€0.31', night: '€0.22', from: '07:00', to: '22:00' }
+    })
+  })
+
+  it('leaves tariff windows it did not write alone', () => {
+    const config = { fixedPrice: 0.2, tariffPeriods: ['winter-day;DEC/JAN/FEB;MON/TUE;07:00;22:00;0.06'] }
+    expect(dayNightOf(config)).toBeNull()
+    expect(importMode(config)).toBe('fixed')
+    setImportMode(config, {}, 'fixed')
+    expect(config.tariffPeriods).toHaveLength(1)
+  })
+
+  it('drops its own window when the price becomes flat or comes from an Item', () => {
+    const config: Record<string, unknown> = {}
+    setImportMode(config as never, {}, 'daynight')
+    expect(config.tariffPeriods).toEqual(['day;;;07:00;22:00;0'])
+    setImportMode(config as never, {}, 'fixed')
+    expect(config.tariffPeriods).toBeUndefined()
+    setDayNight(config as never, { night: 0.2, day: 0.3, from: '07:00', to: '22:00' })
+    setImportMode(config as never, {}, 'item')
+    expect(config).toEqual({ role: 'consumption' })
+  })
+
+  it('checks a time of day', () => {
+    expect(isTimeOfDay('07:00')).toBe(true)
+    expect(isTimeOfDay('7:30')).toBe(true)
+    expect(isTimeOfDay('24:00')).toBe(false)
+    expect(isTimeOfDay('7h')).toBe(false)
   })
 })

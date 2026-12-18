@@ -16,6 +16,7 @@
       <f7-block v-if="step === 'kind'" class="block-narrow">
         <f7-col>
           <f7-block-title>{{ $t('energy.setup.wizard.device.kind') }}</f7-block-title>
+          <f7-block-footer class="padding-horizontal">{{ $t('energy.setup.wizard.device.kind.hint') }}</f7-block-footer>
           <div class="energy-wizard-kinds">
             <button v-for="k in kinds" :key="k.value" type="button" :class="{ selected: kind === k.value }" @click="kind = k.value">
               <f7-icon :f7="k.icon" />
@@ -28,6 +29,7 @@
       <f7-block v-else-if="step === 'item'" class="block-narrow energy-setup-step">
         <f7-col>
           <f7-block-title>{{ $t('energy.setup.devices.pick.' + kind) }}</f7-block-title>
+          <f7-block-footer class="padding-horizontal">{{ $t('energy.setup.wizard.device.item.hint') }}</f7-block-footer>
           <energy-item-select
             :model-value="itemName"
             :items="items"
@@ -42,9 +44,19 @@
               role="measure"
               :exclude="exclude"
               :label="$t('energy.setup.device.measure')"
-              @update:model-value="(value) => setSlotKey(decl, 'measure', value || '')" />
+              @update:model-value="(value) => setKey('measure', value || '')" />
             <f7-block-footer class="padding-horizontal">{{ $t('energy.setup.device.measure.hint') }}</f7-block-footer>
+            <f7-block-footer v-if="profile === 'controllable' && kind === 'charger' && prefilled" class="padding-horizontal">{{
+              $t('energy.setup.wizard.device.charger.range')
+            }}</f7-block-footer>
             <energy-config-fields v-if="fields.length" :parameters="fields" :configuration="decl.config" />
+            <energy-device-questions
+              v-if="profile === 'controllable' && !watchedOnly"
+              :config="decl.config"
+              :items="items"
+              :exclude="exclude"
+              :kind="kind"
+              fuse-limited />
             <f7-list v-if="issues.errors.length" class="energy-issues">
               <f7-list-item v-for="message in issues.errors" :key="message" class="text-color-red" :title="message" />
             </f7-list>
@@ -141,6 +153,7 @@
 
 <script>
 import EnergyConfigFields from './energy-config-fields.vue'
+import EnergyDeviceQuestions from './energy-device-questions.vue'
 import EnergyItemSelect from './energy-item-select.vue'
 import EnergyWizardSheet from './energy-wizard-sheet.vue'
 
@@ -149,8 +162,8 @@ import { validateEnergyMetadata } from '@/assets/definitions/metadata/energy-val
 import { updateServiceSettings } from '@/js/energy/energy-api'
 import { idList, shadowOn, withDeviceLive } from '@/js/energy/energy-live'
 import { compactConfig } from '@/js/energy/energy-files'
-import { SERVICE_ENGINE, setSlotKey } from '@/js/energy/energy-setup'
-import { DEVICE_KINDS, deviceForKind, deviceSentence, placeNewDevice } from '@/js/energy/energy-setup-plain'
+import { SERVICE_ENGINE } from '@/js/energy/energy-setup'
+import { CHARGER_MAX, CHARGER_MIN, DEVICE_KINDS, deviceForKind, deviceSentence, placeNewDevice } from '@/js/energy/energy-setup-plain'
 import { loadSetupItems } from '@/js/energy/energy-wizard-data'
 
 // the settings a person needs for each way of controlling a device
@@ -163,7 +176,7 @@ const FIELDS = {
 
 export default {
   name: 'EnergyWizardDevice',
-  components: { EnergyConfigFields, EnergyItemSelect, EnergyWizardSheet },
+  components: { EnergyConfigFields, EnergyDeviceQuestions, EnergyItemSelect, EnergyWizardSheet },
   props: {
     /** An item (and its kind) to start from, for a device the page suggested. */
     preset: { type: Object, default: null },
@@ -216,6 +229,9 @@ export default {
     label() {
       return this.title(this.itemName)
     },
+    prefilled() {
+      return this.decl?.config.min === CHARGER_MIN && this.decl?.config.max === CHARGER_MAX
+    },
     rows() {
       const rows = this.existing.map((p) => ({ id: p.id, label: p.label || p.itemName, isNew: false }))
       rows.splice(this.position, 0, { id: '__new', label: this.label || this.$t('energy.setup.wizard.device.new'), isNew: true })
@@ -241,7 +257,10 @@ export default {
     this.loading = false
   },
   methods: {
-    setSlotKey,
+    setKey(key, value) {
+      if (value === '' || value === null || value === undefined) delete this.decl.config[key]
+      else this.decl.config[key] = value
+    },
     title(name) {
       return this.items.find((i) => i.name === name)?.label || name || ''
     },

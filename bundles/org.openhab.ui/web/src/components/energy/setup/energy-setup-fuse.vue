@@ -22,6 +22,8 @@
           inputmode="numeric"
           :label="$t('energy.setup.fuse.other')"
           :value="otherAmps"
+          :error-message="$t('energy.setup.fuse.other.invalid')"
+          :error-message-force="otherAmps !== '' && !amps"
           clear-button
           @input="onOther($event.target.value)" />
       </f7-list>

@@ -47,7 +47,7 @@ describe('energy messages', () => {
   it('has the messages whose keys are built from identifiers', () => {
     const wanted = [
       ...IMPORT_ROLES.map((role) => `energy.setup.price.role.${role}`),
-      ...['fixed', 'item'].map((mode) => `energy.setup.price.import.${mode}`),
+      ...['fixed', 'daynight', 'item'].flatMap((mode) => [`energy.setup.price.import.${mode}`, `energy.setup.price.import.${mode}.hint`]),
       ...['none', 'fixed', 'item'].map((mode) => `energy.setup.price.feedin.${mode}`),
       ...[
         'powerMeasurement',

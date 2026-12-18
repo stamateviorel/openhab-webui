@@ -12,6 +12,10 @@
       <span class="energy-setup-progress-text">{{ $t('energy.setup.step', { n: step + 1, total: steps.length }) }}</span>
       <span class="energy-setup-progress-title">{{ $t('energy.setup.step.' + stepName) }}</span>
       <f7-progressbar :progress="((step + 1) / steps.length) * 100" />
+      <div class="energy-setup-why">
+        <f7-icon f7="info_circle" size="14" />
+        <span>{{ $t('energy.setup.why.' + stepName) }}</span>
+      </div>
     </div>
 
     <f7-block v-if="!loaded" class="text-align-center">
@@ -26,7 +30,12 @@
 
     <template v-else>
       <energy-setup-goals v-if="stepName === 'goals'" :goals="goals" />
-      <energy-setup-grid v-else-if="stepName === 'grid'" v-bind="shared" :f7router />
+      <energy-setup-grid v-else-if="stepName === 'grid'" v-bind="shared" :show-prices="!steps.includes('prices')" :f7router />
+      <f7-block v-else-if="stepName === 'prices'" class="block-narrow energy-setup-step">
+        <f7-col>
+          <energy-setup-prices :items="labelledItems" :services="services" />
+        </f7-col>
+      </f7-block>
       <energy-setup-solar v-else-if="stepName === 'solar'" v-bind="shared" :f7router />
       <energy-setup-battery v-else-if="stepName === 'battery'" v-bind="shared" />
       <energy-setup-fuse v-else-if="stepName === 'fuse'" :services="services" :f7router />
@@ -73,6 +82,17 @@
       font-weight 600
     .progressbar
       margin-top 8px
+    .energy-setup-why
+      display flex
+      align-items flex-start
+      gap 6px
+      margin-top 8px
+      font-size 13px
+      line-height 1.4
+      color var(--f7-list-item-footer-text-color)
+      .icon
+        flex none
+        margin-top 2px
   .energy-setup-nav
     .toolbar-inner
       justify-content space-between
@@ -96,6 +116,7 @@ import EnergySetupFuse from '@/components/energy/setup/energy-setup-fuse.vue'
 import EnergySetupGoals from '@/components/energy/setup/energy-setup-goals.vue'
 import EnergySetupGrid from '@/components/energy/setup/energy-setup-grid.vue'
 import EnergySetupObjective from '@/components/energy/setup/energy-setup-objective.vue'
+import EnergySetupPrices from '@/components/energy/setup/energy-setup-prices.vue'
 import EnergySetupReview from '@/components/energy/setup/energy-setup-review.vue'
 import EnergySetupSolar from '@/components/energy/setup/energy-setup-solar.vue'
 
@@ -108,6 +129,7 @@ import { compactConfig } from '@/js/energy/energy-files'
 import { parsePower } from '@/js/energy/energy-format'
 import {
   SERVICE_ENGINE,
+  SERVICE_PRICE,
   SETUP_SERVICES,
   commitDeclarations,
   desiredDeclarations,
@@ -115,7 +137,7 @@ import {
   originalsFromItems,
   planDraft
 } from '@/js/energy/energy-setup'
-import { wizardSteps } from '@/js/energy/energy-setup-plain'
+import { batteryIssues, wizardSteps } from '@/js/energy/energy-setup-plain'
 import { useDirty } from '@/pages/useDirty'
 
 // the Items are read without states: those are read for the Items that are looked at, see energy-item-select
@@ -138,6 +160,7 @@ export default {
     EnergySetupGoals,
     EnergySetupGrid,
     EnergySetupObjective,
+    EnergySetupPrices,
     EnergySetupReview,
     EnergySetupSolar
   },
@@ -170,7 +193,7 @@ export default {
   computed: {
     ...mapStores(useUserStore),
     steps() {
-      return wizardSteps(this.goals, !!this.services[SERVICE_ENGINE])
+      return wizardSteps(this.goals, !!this.services[SERVICE_ENGINE], !!this.services[SERVICE_PRICE])
     },
     step() {
       return Math.max(0, this.steps.indexOf(this.stepName))
@@ -198,6 +221,12 @@ export default {
         if (!change.after) continue
         const issues = validateEnergyMetadata(change.after.value, change.after.config)
         issues.errors.forEach((message) => messages.push(`${this.itemTitle(change.itemName)}: ${message}`))
+      }
+      const engine = this.services[SERVICE_ENGINE]
+      if (engine && this.serviceChanges.some((c) => c.serviceId === SERVICE_ENGINE)) {
+        batteryIssues(engine.desired).forEach((issue) =>
+          messages.push(`${this.$t('energy.setup.step.battery')}: ${this.$t('energy.setup.battery.issue.' + issue.key, issue.params)}`)
+        )
       }
       return messages
     },

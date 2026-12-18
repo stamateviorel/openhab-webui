@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import {
   applyFuse,
   attentionText,
+  batteryIssues,
+  batteryStrategyOf,
   clearFuse,
   deviceForKind,
   deviceSentence,
@@ -13,12 +15,15 @@ import {
   kilowatts,
   managerLine,
   objectiveOf,
+  phaseChoice,
   placeNewDevice,
   priceSentences,
   formatPrice,
   wouldHaveDone,
   priorityChanges,
+  setBatteryStrategy,
   setObjective,
+  setPhaseChoice,
   settingsSummary,
   siteSentences,
   wizardSteps
@@ -71,6 +76,7 @@ describe('wizard steps', () => {
     expect(wizardSteps({ save: true, protect: true })).toEqual([
       'goals',
       'grid',
+      'prices',
       'solar',
       'battery',
       'fuse',
@@ -81,6 +87,11 @@ describe('wizard steps', () => {
     expect(wizardSteps({ save: false, protect: true })).not.toContain('objective')
     expect(wizardSteps({ save: true, protect: false })).not.toContain('fuse')
     expect(wizardSteps({ save: true, protect: true }, false)).not.toContain('objective')
+  })
+
+  it('asks what power costs only to save, and only when prices can be set', () => {
+    expect(wizardSteps({ save: false, protect: true })).not.toContain('prices')
+    expect(wizardSteps({ save: true, protect: true }, true, false)).not.toContain('prices')
   })
 })
 
@@ -141,6 +152,68 @@ describe('device kinds', () => {
     expect(guessKind({ name: 'Boiler_Switch' })).toBe('boiler')
     expect(guessKind({ name: 'X', label: 'Dishwasher' })).toBe('dishwasher')
     expect(guessKind({ name: 'Lamp' })).toBe('other')
+  })
+
+  it('reads whole words, not letters inside other words', () => {
+    for (const name of ['Device_Power', 'Water_Level', 'Card_Reader', 'Battery_Discharge', 'Never', 'Ontlaad_Vermogen']) {
+      expect(guessKind({ name })).toBe('other')
+    }
+    expect(guessKind({ name: 'Car3_Status_OCPP' })).toBe('charger')
+    expect(guessKind({ name: 'EVCharger_Current' })).toBe('charger')
+    expect(guessKind({ name: 'garage', label: 'Wallbox garage' })).toBe('charger')
+    expect(guessKind({ name: 'Laadpaal_Stroom' })).toBe('charger')
+    expect(guessKind({ name: 'HeatPump_Mode' })).toBe('heatpump')
+    expect(guessKind({ name: 'Washing_Machine_Power' })).toBe('washer')
+    expect(guessKind({ name: 'DishWasher_Switch' })).toBe('dishwasher')
+  })
+
+  it('trusts the semantic equipment tag before the name', () => {
+    expect(guessKind({ name: 'Kitchen_Switch', tags: ['Dishwasher'] })).toBe('dishwasher')
+    expect(guessKind({ name: 'X', metadata: { semantics: { value: 'Equipment_HVAC_HeatPump' } } })).toBe('heatpump')
+    expect(guessKind({ name: 'Car_Charger_Power', tags: ['Battery'] })).toBe('other')
+    const items = [{ name: 'gGarage', tags: ['EVSE'] }]
+    expect(guessKind({ name: 'Garage_Current', groupNames: ['gGarage'] }, items)).toBe('charger')
+  })
+
+  it('fills in the current range of a home charger', () => {
+    const config = deviceForKind('charger', { name: 'Ev', type: 'Number:ElectricCurrent' }).config
+    expect(config).toMatchObject({ profile: 'controllable', min: '6 A', max: '16 A' })
+    expect(deviceForKind('charger', { name: 'Ev', type: 'Number:Power' }).config.min).toBeUndefined()
+    expect(deviceForKind('charger', { name: 'Ev', type: 'Dimmer' }).config.min).toBeUndefined()
+  })
+
+  it('reads and writes the phases as buttons', () => {
+    expect(phaseChoice('')).toEqual({ kind: 'none' })
+    expect(phaseChoice('2')).toEqual({ kind: 'one', phase: 2 })
+    expect(phaseChoice('3, 1,2')).toEqual({ kind: 'three' })
+    expect(phaseChoice('1,2')).toEqual({ kind: 'other', text: '1,2' })
+    const config: Record<string, string> = {}
+    setPhaseChoice(config, { kind: 'three' })
+    expect(config.phases).toBe('1,2,3')
+    setPhaseChoice(config, { kind: 'one', phase: 3 })
+    expect(config.phases).toBe('3')
+    setPhaseChoice(config, { kind: 'none' })
+    expect(config).toEqual({})
+  })
+})
+
+describe('home battery', () => {
+  it('only stores solar unless told otherwise, and leaves the default out', () => {
+    expect(batteryStrategyOf({})).toBe('self-consumption')
+    const config: Record<string, string> = {}
+    setBatteryStrategy(config, 'price-aware')
+    expect(config.batteryStrategy).toBe('price-aware')
+    setBatteryStrategy(config, 'self-consumption')
+    expect(config).toEqual({})
+    setBatteryStrategy(config, 'self-consumption', { batteryStrategy: 'price-aware' })
+    expect(config.batteryStrategy).toBe('self-consumption')
+  })
+
+  it('says what is wrong with the battery settings', () => {
+    expect(batteryIssues({ batteryCapacity: 10, batteryReserveSoc: 20 })).toEqual([])
+    expect(batteryIssues({ batteryStrategy: 'price-aware' }).map((i) => i.key)).toEqual(['priceAware'])
+    expect(batteryIssues({ batteryCapacity: 'ten', batteryReserveSoc: 120 }).map((i) => i.key)).toEqual(['capacity', 'reserve'])
+    expect(batteryIssues({ batteryCapacity: 0 }).map((i) => i.key)).toEqual(['capacity'])
   })
 })
 

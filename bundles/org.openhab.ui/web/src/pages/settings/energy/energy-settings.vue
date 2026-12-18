@@ -183,7 +183,7 @@
               link="#"
               :title="c.item.label || c.item.name"
               :after="$t('energy.setup.suggest.add', { device: '' }).trim()"
-              @click="openWizard('device', { item: c.item.name, kind: guessKind(c.item) })" />
+              @click="openWizard('device', { item: c.item.name, kind: guessKind(c.item, items) })" />
           </f7-list>
         </f7-col>
       </f7-block>

@@ -1,6 +1,7 @@
 import { profileOf } from '@/assets/definitions/metadata/energy.js'
 
 import type { ConfigMap, ConfigValue, EnergyDeclaration } from './energy-files'
+import { dayNightOf } from './energy-prices'
 import { PRIORITY_STEP } from './energy-priorities'
 import { fuseFromBudgets, phaseBudgetsFor, DEFAULT_VOLTAGE, deviceDefaults, type SetupItem } from './energy-setup'
 
@@ -83,13 +84,17 @@ export interface Goals {
   protect: boolean
 }
 
-export type StepName = 'goals' | 'grid' | 'solar' | 'battery' | 'fuse' | 'devices' | 'objective' | 'review'
+export type StepName = 'goals' | 'grid' | 'prices' | 'solar' | 'battery' | 'fuse' | 'devices' | 'objective' | 'review'
 
-/** The questions to ask: the fuse only when the installation is to be protected, the goal only when saving is. */
-export function wizardSteps(goals: Goals, objectiveAvailable: boolean = true): StepName[] {
+/**
+ * The questions to ask: the fuse only when the installation is to be protected, what power costs and the goal only when
+ * saving is.
+ */
+export function wizardSteps(goals: Goals, objectiveAvailable: boolean = true, pricesAvailable: boolean = true): StepName[] {
   return [
     'goals',
     'grid',
+    ...(goals.save && pricesAvailable ? (['prices'] as const) : []),
     'solar',
     'battery',
     ...(goals.protect ? (['fuse'] as const) : []),
@@ -128,6 +133,30 @@ export const DEVICE_KINDS: { value: DeviceKind; icon: string }[] = [
   { value: 'other', icon: 'plus_circle' }
 ]
 
+/** The current range of a typical home charger: 6 A is the least a car accepts, 16 A the most most chargers allow. */
+export const CHARGER_MIN = '6 A'
+export const CHARGER_MAX = '16 A'
+
+/** The phases a device draws on, as the buttons of the wizard: one phase (which one), all three, or anything else. */
+export type PhaseChoice = { kind: 'none' } | { kind: 'one'; phase: number } | { kind: 'three' } | { kind: 'other'; text: string }
+
+export function phaseChoice(value: ConfigValue | undefined): PhaseChoice {
+  const text = String(value ?? '').trim()
+  if (!text) return { kind: 'none' }
+  const phases = [...new Set(text.split(/[,;\s]+/).filter(Boolean))].sort()
+  if (phases.length === 1 && /^[123]$/.test(phases[0])) return { kind: 'one', phase: Number(phases[0]) }
+  if (phases.join(',') === '1,2,3') return { kind: 'three' }
+  return { kind: 'other', text }
+}
+
+/** Writes the phases chosen with the wizard buttons. */
+export function setPhaseChoice(config: ConfigMap, choice: PhaseChoice): void {
+  if (choice.kind === 'one') config.phases = String(choice.phase)
+  else if (choice.kind === 'three') config.phases = '1,2,3'
+  else if (choice.kind === 'other') config.phases = choice.text
+  else delete config.phases
+}
+
 /** What the device can be told, picked from the kind and from the Item the person chose for it. */
 export function deviceForKind(kind: DeviceKind, item: SetupItem): EnergyDeclaration {
   const decl = deviceDefaults(item)
@@ -138,7 +167,14 @@ export function deviceForKind(kind: DeviceKind, item: SetupItem): EnergyDeclarat
   const text = config.profile === 'mode'
   switch (kind) {
     case 'charger':
-      if (numeric) config.profile = 'controllable'
+      if (numeric) {
+        config.profile = 'controllable'
+        // a charger Item in watts or percent would not take a current; its range is left for the person to type
+        if (/^Number(?::ElectricCurrent)?$/.test(item.type ?? '')) {
+          config.min ??= CHARGER_MIN
+          config.max ??= CHARGER_MAX
+        }
+      }
       break
     case 'boiler':
     case 'pool':
@@ -244,16 +280,64 @@ export function siteSentences(config: ConfigMap, objective: ConfigMap, goals: Go
   return lines
 }
 
-/** Whether an item name reads as a device of the kind, to suggest the kind for an Item the wizard found. */
-export function guessKind(item: { name: string; label?: string }): DeviceKind {
-  const text = `${item.label ?? ''} ${item.name}`.toLowerCase()
-  if (/ev|car|wallbox|charger|laad/.test(text)) return 'charger'
-  if (/boiler|water.?heat|dhw|geyser/.test(text)) return 'boiler'
-  if (/heat.?pump|warmtepomp|hvac/.test(text)) return 'heatpump'
-  if (/dishwash|vaatwas/.test(text)) return 'dishwasher'
-  if (/wash|dryer|laundry|wasmachine/.test(text)) return 'washer'
-  if (/pool|zwembad/.test(text)) return 'pool'
-  return 'other'
+/** Semantic equipment tags that name the kind of a device, checked before the name. */
+const KIND_TAGS: [string, DeviceKind][] = [
+  ['EVSE', 'charger'],
+  ['Car', 'charger'],
+  ['Vehicle', 'charger'],
+  ['Boiler', 'boiler'],
+  ['WaterHeater', 'boiler'],
+  ['HeatPump', 'heatpump'],
+  ['Dishwasher', 'dishwasher'],
+  ['WashingMachine', 'washer'],
+  ['Dryer', 'washer'],
+  ['SwimmingPool', 'pool'],
+  ['PoolHeater', 'pool'],
+  // a battery or an inverter is a source, never a device: its name must not make it a charger
+  ['Battery', 'other'],
+  ['Inverter', 'other']
+]
+
+const KIND_WORDS: [RegExp, DeviceKind][] = [
+  [/\b(?:ev|evse|car|ocpp|wall ?box|e?charger|charging|charge ?point|laad\w*)\d*\b/, 'charger'],
+  [/\b(?:boiler|water ?heater|dhw|geyser)\d*\b/, 'boiler'],
+  [/\b(?:heat ?pump|warmtepomp|hvac)\d*\b/, 'heatpump'],
+  [/\b(?:dish ?washer|dishwash|vaatwas(?:ser|machine)?)\d*\b/, 'dishwasher'],
+  [/\b(?:wash(?:er|ing)?(?: ?machine)?|dryer|laundry|was ?machine|droger)\d*\b/, 'washer'],
+  [/\b(?:pool|swimming ?pool|zwembad)\d*\b/, 'pool']
+]
+
+/** The words of a name or label: `EVCharger_Current3` reads as `ev charger current3`. */
+function wordsOf(text: string): string {
+  return text
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[^A-Za-z\d]+/g, ' ')
+    .toLowerCase()
+    .trim()
+}
+
+function tagsOf(item: { tags?: string[]; metadata?: { semantics?: { value?: string } } }): string[] {
+  // a semantic tag id is the path of its parents, `Equipment_HVAC_HeatPump`
+  return [...(item.tags ?? []), ...String(item.metadata?.semantics?.value ?? '').split('_')].filter(Boolean)
+}
+
+/**
+ * The kind of device an Item belongs to, to suggest it for an Item the wizard found: from the semantic equipment tag of
+ * the Item or of the Groups it is in, else from whole words of its label and name.
+ */
+export function guessKind(
+  item: { name: string; label?: string; tags?: string[]; groupNames?: string[]; metadata?: { semantics?: { value?: string } } },
+  items: { name: string; tags?: string[]; metadata?: { semantics?: { value?: string } } }[] = []
+): DeviceKind {
+  const groups = (item.groupNames ?? []).map((name) => items.find((i) => i.name === name)).filter((g) => g !== undefined)
+  for (const owner of [item, ...groups]) {
+    const tags = tagsOf(owner)
+    const found = KIND_TAGS.find(([tag]) => tags.includes(tag))
+    if (found) return found[1]
+  }
+  const text = wordsOf(`${item.label ?? ''} ${item.name}`)
+  return KIND_WORDS.find(([words]) => words.test(text))?.[1] ?? 'other'
 }
 
 /**
@@ -294,7 +378,18 @@ export function priceSentences(config: ConfigMap, titles: Record<string, string>
   const lines: Sentence[] = []
   const fixed = numberOf(config.fixedPrice)
   const item = String(config.item ?? '').trim()
+  const dayNight = dayNightOf(config)
   if (item) lines.push({ key: 'price.buy.item', params: { item: titles[item] || item } })
+  else if (dayNight?.day !== undefined && dayNight.night !== undefined)
+    lines.push({
+      key: 'price.buy.daynight',
+      params: {
+        day: formatPrice(dayNight.day, currency),
+        night: formatPrice(dayNight.night, currency),
+        from: dayNight.from,
+        to: dayNight.to
+      }
+    })
   else if (fixed !== undefined) lines.push({ key: 'price.buy.fixed', params: { price: formatPrice(fixed, currency) } })
   else lines.push({ key: 'price.buy.none', params: {} })
   const feedFixed = numberOf(config.feedInFixedPrice)
@@ -365,4 +460,36 @@ export function wouldHaveDone(decisions: WouldHave[], now: number, hours: number
   entries.sort((a, b) => b.at - a.at)
   for (const e of entries.slice(0, limit)) lines.push(e.line)
   return lines
+}
+
+// ---- home battery --------------------------------------------------------------------------------------------------
+
+export type BatteryStrategy = 'self-consumption' | 'price-aware'
+
+/** How the engine runs the battery; it only stores spare solar unless told otherwise. */
+export function batteryStrategyOf(config: ConfigMap): BatteryStrategy {
+  return String(config.batteryStrategy ?? '').trim() === 'price-aware' ? 'price-aware' : 'self-consumption'
+}
+
+/** Sets the strategy; the default is left out unless the settings already name one. */
+export function setBatteryStrategy(config: ConfigMap, value: BatteryStrategy, saved: ConfigMap = {}): void {
+  if (value === 'self-consumption' && (saved.batteryStrategy === undefined || saved.batteryStrategy === '')) delete config.batteryStrategy
+  else config.batteryStrategy = value
+}
+
+/**
+ * What is wrong with the battery settings, as keys of the `energy.setup.battery.issue.` messages: each says what is wrong
+ * and how to put it right.
+ */
+export function batteryIssues(config: ConfigMap): Sentence[] {
+  const issues: Sentence[] = []
+  const capacityText = String(config.batteryCapacity ?? '').trim()
+  const capacity = numberOf(config.batteryCapacity)
+  if (capacityText && (capacity === undefined || capacity <= 0)) issues.push({ key: 'capacity', params: { value: capacityText } })
+  const reserveText = String(config.batteryReserveSoc ?? '').trim()
+  const reserve = numberOf(config.batteryReserveSoc)
+  if (reserveText && (reserve === undefined || reserve < 0 || reserve > 100))
+    issues.push({ key: 'reserve', params: { value: reserveText } })
+  if (batteryStrategyOf(config) === 'price-aware' && !capacityText) issues.push({ key: 'priceAware', params: {} })
+  return issues
 }

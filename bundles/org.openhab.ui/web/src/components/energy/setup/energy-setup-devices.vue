@@ -83,7 +83,7 @@
             :title="c.item.label || c.item.name"
             :subtitle="c.item.name"
             :footer="c.reasons.map((reason) => $t('energy.reason.' + reason)).join(', ')"
-            @click="add(c.item.name, guessKind(c.item))">
+            @click="add(c.item.name, guessKind(c.item, items))">
             <template #media><f7-icon f7="plus_circle_fill" color="green" /></template>
           </f7-list-item>
         </f7-list>
@@ -115,22 +115,13 @@
             <f7-block-title>{{ $t('energy.setup.device.fields') }}</f7-block-title>
             <energy-config-fields :parameters="fieldParameters" :configuration="config" :f7router="f7router" />
 
-            <template v-if="profile === 'controllable'">
-              <f7-block-title>{{ $t('energy.setup.device.belowMinimum') }}</f7-block-title>
-              <f7-list class="no-margin-top energy-below-minimum">
-                <f7-list-item
-                  v-for="option in belowMinimumOptions"
-                  :key="option"
-                  radio
-                  radio-icon="start"
-                  name="belowMinimum"
-                  :value="option"
-                  :checked="belowMinimum === option"
-                  :title="$t('energy.setup.device.belowMinimum.' + option)"
-                  :footer="$t('energy.setup.device.belowMinimum.' + option + '.hint')"
-                  @change="setBelowMinimum(option)" />
-              </f7-list>
-            </template>
+            <energy-device-questions
+              v-if="profile === 'controllable'"
+              :config="config"
+              :items="items"
+              :exclude="measureExclude.filter((name) => name !== config.ready)"
+              :kind="guessKind(itemOf(current.item), items)"
+              :fuse-limited="fuseLimited" />
 
             <f7-list accordion-list class="energy-setup-more">
               <f7-list-item accordion-item :title="$t('energy.setup.advanced')">
@@ -215,10 +206,11 @@
 <script>
 import EnergyCardSelect from '../energy-card-select.vue'
 import EnergyConfigFields from './energy-config-fields.vue'
+import EnergyDeviceQuestions from './energy-device-questions.vue'
 import EnergyItemSelect from './energy-item-select.vue'
 import EnergyMeterSelect from './energy-meter-select.vue'
 
-import { BELOW_MINIMUM, PROFILE_CARDS, energyParameters, profileOf, staleKeys } from '@/assets/definitions/metadata/energy.js'
+import { PROFILE_CARDS, energyParameters, profileOf, staleKeys } from '@/assets/definitions/metadata/energy.js'
 import { validateEnergyMetadata } from '@/assets/definitions/metadata/energy-validation.js'
 import { suggestCandidates } from '@/js/energy/energy-candidates'
 import { setSlotKey, slotFor, usedItems } from '@/js/energy/energy-setup'
@@ -228,14 +220,15 @@ import { moveElement } from '@/js/energy/energy-priorities'
 // the settings a person needs for each profile; the other keys stay as they are
 const KEY_FIELDS = {
   simple: ['ratedPower', 'onThreshold', 'handsOff'],
-  controllable: ['min', 'max', 'phases', 'handsOff'],
+  // phases, readiness and the floor are asked in plain words by energy-device-questions
+  controllable: ['min', 'max', 'handsOff'],
   batch: ['ratedPower', 'runtimeHours', 'demandKwh', 'deadlineHour', 'handsOff'],
   mode: ['modes', 'modeDraws', 'handsOff']
 }
 
 export default {
   name: 'EnergySetupDevices',
-  components: { EnergyCardSelect, EnergyConfigFields, EnergyItemSelect, EnergyMeterSelect },
+  components: { EnergyCardSelect, EnergyConfigFields, EnergyDeviceQuestions, EnergyItemSelect, EnergyMeterSelect },
   props: {
     draft: { type: Object, required: true },
     items: { type: Array, required: true },
@@ -250,8 +243,7 @@ export default {
       editorOpen: false,
       addKind: null,
       kinds: DEVICE_KINDS,
-      profileCards: PROFILE_CARDS,
-      belowMinimumOptions: BELOW_MINIMUM.map((o) => o.value)
+      profileCards: PROFILE_CARDS
     }
   },
   computed: {
@@ -263,13 +255,6 @@ export default {
     },
     profile() {
       return profileOf(this.config)
-    },
-    belowMinimum() {
-      return String(this.config.belowMinimum ?? 'stop')
-        .trim()
-        .toLowerCase() === 'hold'
-        ? 'hold'
-        : 'stop'
     },
     fieldParameters() {
       const names = KEY_FIELDS[this.profile] ?? []
@@ -302,6 +287,9 @@ export default {
     setSlotKey,
     title(name) {
       return this.items.find((i) => i.name === name)?.label || name
+    },
+    itemOf(name) {
+      return this.items.find((i) => i.name === name) ?? { name }
     },
     profileOf,
     deviceIcon,
@@ -341,10 +329,6 @@ export default {
       this.addKind = null
       this.draft.devices.push(slot)
       this.edit(this.draft.devices.length - 1)
-    },
-    setBelowMinimum(option) {
-      // the default is not written: a declaration only names what differs
-      setSlotKey(this.current, 'belowMinimum', option === 'hold' ? 'hold' : '')
     },
     setProfile(profile) {
       const decl = this.current.decl
