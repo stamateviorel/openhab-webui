@@ -1004,6 +1004,7 @@
   "energy.plan.fact.reserve": "keeps {reserve} in reserve",
   "energy.plan.fact.note": "no plan: {note}",
   "energy.plan.fact.chargePrices": "bought at {paid} to use instead of power at {covered}",
+  "energy.plan.fact.coveredFor": "for {period}",
   "energy.plan.fact.energy": "{energy}",
   "energy.plan.fact.target": "up to {soc}",
   "energy.plan.fact.holdPrices": "power costs {paid} then, {covered} later",

@@ -1000,6 +1000,7 @@
   "energy.plan.fact.reserve": "houdt {reserve} in reserve",
   "energy.plan.fact.note": "geen plan: {note}",
   "energy.plan.fact.chargePrices": "gekocht aan {paid} om stroom van {covered} uit te sparen",
+  "energy.plan.fact.coveredFor": "voor {period}",
   "energy.plan.fact.energy": "{energy}",
   "energy.plan.fact.target": "tot {soc}",
   "energy.plan.fact.holdPrices": "stroom kost dan {paid}, later {covered}",

@@ -113,6 +113,8 @@ describe('planLines', () => {
                 energyKWh: 6.2,
                 pricePaid: 0.2011,
                 priceCovered: 0.3954,
+                coveredFrom: '2026-12-18T17:00:00Z',
+                coveredUntil: '2026-12-18T20:00:00Z',
                 targetSoc: 69
               },
               { mode: 'HOLD', start: '2026-12-18T16:00:00Z', end: '2026-12-18T18:00:00Z', pricePaid: 0.24, priceCovered: 0.41 }
@@ -131,6 +133,7 @@ describe('planLines', () => {
     expect(lines[0].facts.map((f) => f.key)).toEqual(['fact.soc', 'fact.reserve'])
     expect(lines[1].facts).toEqual([
       { key: 'fact.chargePrices', params: { paid: '€0.20', covered: '€0.40' } },
+      { key: 'fact.coveredFor', params: { period: '17:00–20:00' } },
       { key: 'fact.energy', params: { energy: '6.2 kWh' } },
       { key: 'fact.target', params: { soc: '69 %' } }
     ])

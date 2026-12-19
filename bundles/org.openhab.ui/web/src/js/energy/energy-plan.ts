@@ -124,6 +124,12 @@ function batteryLines(battery: PlanBattery, single: boolean, now: number, fmt: P
     const params = { ...base, period: fmt.period(from, w.to, now) }
     const facts: Sentence[] = []
     const current = w.from <= now
+    const coveredFrom = w.coveredFrom ? parse(w.coveredFrom) : NaN
+    const coveredUntil = w.coveredUntil ? parse(w.coveredUntil) : NaN
+    const coveredFor = (): Sentence | null =>
+      Number.isFinite(coveredFrom) && Number.isFinite(coveredUntil) && coveredUntil > coveredFrom
+        ? { key: 'fact.coveredFor', params: { period: fmt.period(coveredFrom, coveredUntil, now) } }
+        : null
     let key: string
     let icon = 'battery_100'
     if (w.mode === 'GRID_CHARGE') {
@@ -131,6 +137,8 @@ function batteryLines(battery: PlanBattery, single: boolean, now: number, fmt: P
       icon = 'bolt_fill'
       if (isNumber(w.pricePaid) && isNumber(w.priceCovered))
         facts.push({ key: 'fact.chargePrices', params: { paid: fmt.price(w.pricePaid), covered: fmt.price(w.priceCovered) } })
+      const chargeFor = coveredFor()
+      if (chargeFor) facts.push(chargeFor)
       if (isNumber(w.energyKWh)) facts.push({ key: 'fact.energy', params: { energy: fmt.kwh(w.energyKWh) } })
       if (isNumber(w.targetSoc)) facts.push({ key: 'fact.target', params: { soc: fmt.percent(w.targetSoc) } })
     } else if (w.mode === 'HOLD') {
@@ -138,6 +146,8 @@ function batteryLines(battery: PlanBattery, single: boolean, now: number, fmt: P
       icon = 'pause_circle'
       if (isNumber(w.pricePaid) && isNumber(w.priceCovered))
         facts.push({ key: 'fact.holdPrices', params: { paid: fmt.price(w.pricePaid), covered: fmt.price(w.priceCovered) } })
+      const holdFor = coveredFor()
+      if (holdFor) facts.push(holdFor)
       if (isNumber(w.energyKWh)) facts.push({ key: 'fact.held', params: { energy: fmt.kwh(w.energyKWh) } })
     } else {
       key = current && soc !== null && reserve !== null && soc <= reserve ? 'selfLow' : 'self'

@@ -141,6 +141,9 @@ export interface PlanBatteryWindow {
   energyKWh?: number | null
   pricePaid?: number | null
   priceCovered?: number | null
+  /** The later hours the energy is kept for. */
+  coveredFrom?: string | null
+  coveredUntil?: string | null
   targetSoc?: number | null
 }
 
