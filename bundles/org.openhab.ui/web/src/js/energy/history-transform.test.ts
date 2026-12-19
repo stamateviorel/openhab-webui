@@ -68,6 +68,20 @@ describe('solarSeries', () => {
     expect(series.hasForecast).toBe(true)
   })
 
+  it('applies the learned correction to the forecast line only', () => {
+    const series = solarSeries(
+      history({
+        buckets: [{ start: '2026-12-04T10:00:00+01:00', end: '2026-12-04T11:00:00+01:00', solar: 2 }],
+        solarForecast: [{ start: '2026-12-04T10:00:00+01:00', kWh: 4 }]
+      }),
+      'day',
+      undefined,
+      0.5
+    )
+    expect(series.production).toEqual([2])
+    expect(series.forecast).toEqual([2])
+  })
+
   it('reports no forecast when there is none', () => {
     expect(solarSeries(history({ buckets: [] }), 'day').hasForecast).toBe(false)
   })

@@ -149,9 +149,14 @@ export interface SolarSeries {
   any: boolean
 }
 
-export function solarSeries(history: EnergyHistory, kind: PeriodKind, locale?: string): SolarSeries {
+/**
+ * @param correction what the site has learned the provider's forecast is off by, applied to the forecast line so it
+ *   shows what the planner works with; omitted or not a positive number leaves the provider's figure
+ */
+export function solarSeries(history: EnergyHistory, kind: PeriodKind, locale?: string, correction?: number | null): SolarSeries {
   const buckets = chartBuckets(history, kind, locale)
-  const slots = (history.solarForecast ?? []).map((s) => ({ at: new Date(s.start).getTime(), kWh: s.kWh }))
+  const factor = typeof correction === 'number' && Number.isFinite(correction) && correction > 0 ? correction : 1
+  const slots = (history.solarForecast ?? []).map((s) => ({ at: new Date(s.start).getTime(), kWh: s.kWh * factor }))
   const hasForecast = slots.length > 0
   const production: (number | null)[] = []
   const forecast: (number | null)[] = []

@@ -11,6 +11,7 @@ import 'echarts/theme/dark.js'
 import VChart from 'vue-echarts'
 
 import { ENERGY_COLORS, baseChartOption, useChartTheme, useFirstDrawAnimation } from '@/js/energy/dashboard-chart'
+import { getEnergyStatus } from '@/js/energy/energy-api'
 import { formatKwh, solarSeries } from '@/js/energy/history-transform'
 
 use([AriaComponent, CanvasRenderer, BarChart, LineChart, GridComponent, LegendComponent, TooltipComponent])
@@ -28,15 +29,23 @@ export default {
   setup() {
     return { theme: useChartTheme(), animate: useFirstDrawAnimation() }
   },
+  data() {
+    return { correction: null }
+  },
+  async mounted() {
+    const status = await getEnergyStatus()
+    const learned = status?.lastCycle?.solarForecast?.learnedFactor
+    if (typeof learned === 'number' && Number.isFinite(learned) && learned > 0) this.correction = learned
+  },
   computed: {
     data() {
-      return solarSeries(this.history, this.kind, this.locale)
+      return solarSeries(this.history, this.kind, this.locale, this.correction)
     },
     option() {
       const base = baseChartOption(this.$t('energy.solar.aria'), this.animate)
       const forecast = this.showForecast && this.data.hasForecast
       const production = this.$t('energy.solar.production')
-      const forecastName = this.$t('energy.solar.forecast')
+      const forecastName = this.$t(this.correction ? 'energy.solar.forecastCorrected' : 'energy.solar.forecast')
       const series = [
         {
           name: production,

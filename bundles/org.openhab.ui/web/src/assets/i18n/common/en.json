@@ -300,6 +300,7 @@
   "energy.usage.fromGrid": "From grid",
   "energy.usage.toGrid": "Returned to grid",
   "energy.usage.toBattery": "Charged to battery",
+  "energy.solar.forecastCorrected": "Forecast (corrected)",
   "energy.solar.production": "Production",
   "energy.solar.forecast": "Forecast",
   "energy.sources.source": "Source",
