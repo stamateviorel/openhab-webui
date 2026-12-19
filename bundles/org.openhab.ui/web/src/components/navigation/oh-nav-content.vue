@@ -77,7 +77,7 @@
  *
  * To use it, simply put it as the first component into the f7-navbar.
  */
-import { defineAsyncComponent } from 'vue'
+import { defineAsyncComponent, getCurrentInstance } from 'vue'
 import { f7, theme } from 'framework7-vue'
 import type { Router } from 'framework7'
 import DeveloperIcons from '@/components/developer/developer-icons.vue'
@@ -88,7 +88,6 @@ import { hostTakesOver } from '@/js/host-bridge/bridge'
 import { useHostNavbar, type HostNavbarAction } from '@/js/host-bridge/navbar'
 import { voiceAction } from '@/js/host-bridge/voice'
 import { developerActions } from '@/js/host-bridge/developer'
-import { getCurrentInstance } from 'vue'
 const device = f7.device
 const TopStatusBar = defineAsyncComponent(() => import('@/components/topbar/top-status-bar.vue'))
 
