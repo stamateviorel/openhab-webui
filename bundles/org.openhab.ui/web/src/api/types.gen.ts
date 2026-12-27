@@ -5967,7 +5967,12 @@ export type UpdateItemListForStateUpdatesData = {
     path: {
         connectionId: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * leave out items without read permission instead of rejecting the list
+         */
+        onlyPermitted?: boolean;
+    };
     url: '/events/states/{connectionId}';
 };
 

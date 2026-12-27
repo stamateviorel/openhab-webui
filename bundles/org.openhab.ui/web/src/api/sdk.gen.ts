@@ -2748,9 +2748,10 @@ export const getEvents = <ThrowOnError extends boolean = false>(parameters?: {
  */
 export const updateItemListForStateUpdates = <ThrowOnError extends boolean = false>(parameters: {
     connectionId: string;
+    onlyPermitted?: boolean;
     body?: Array<string>;
 }, options?: Options<never, ThrowOnError>): RequestResult<UpdateItemListForStateUpdatesResponses, UpdateItemListForStateUpdatesErrors, ThrowOnError, 'data'> => {
-    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'connectionId' }, { key: 'body', map: 'body' }] }]);
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'connectionId' }, { in: 'query', key: 'onlyPermitted' }, { key: 'body', map: 'body' }] }]);
     return (options?.client ?? client).post<UpdateItemListForStateUpdatesResponses, UpdateItemListForStateUpdatesErrors, ThrowOnError, 'data'>({
         responseStyle: 'data',
         url: '/events/states/{connectionId}',

@@ -103,7 +103,7 @@ export const useStatesStore = defineStore('states', () => {
         // only one state tracker at any given time!
         trackerConnectionId = connectionId
         console.debug(`Setting initial tracking list (${trackingList.value.length} tracked Items): `, trackingList.value)
-        api.updateItemListForStateUpdates({ connectionId, body: trackingList.value }).catch((e) => {
+        sendTrackingList(connectionId).catch((e) => {
           console.error('Failed to set initial tracking list for state tracker', e)
         })
         sseConnected.value = true
@@ -203,6 +203,11 @@ export const useStatesStore = defineStore('states', () => {
     pendingNewItems.clear()
   }
 
+  function sendTrackingList(connectionId: string) {
+    // without onlyPermitted, a single Item the user may not read makes the server reject the whole list
+    return api.updateItemListForStateUpdates({ connectionId, onlyPermitted: true, body: trackingList.value })
+  }
+
   function updateTrackingList() {
     if (!trackerConnectionId || pendingTrackingListUpdate) {
       return
@@ -217,7 +222,7 @@ export const useStatesStore = defineStore('states', () => {
       const trackingListJson = JSON.stringify(trackingList.value)
       console.debug(`Updating tracking list (${trackingList.value.length} tracked Items): `, trackingList.value)
 
-      api.updateItemListForStateUpdates({ connectionId: trackerConnectionId, body: trackingList.value }).catch((e) => {
+      sendTrackingList(trackerConnectionId).catch((e) => {
         console.error('Failed to update tracking list for state tracker', e)
       })
     })
