@@ -7,7 +7,8 @@
     <f7-block class="block-narrow">
       <f7-col>
         <f7-block-footer class="padding-horizontal">
-          A backup contains the configuration and user data of openHAB. It can be restored with the restore script of openHAB.
+          A backup contains the configuration and user data of openHAB. It can be restored
+          {{ restoreSupported ? 'here or ' : '' }}with the restore script of openHAB.
           <f7-link external target="_blank" :href="`${websiteUrl}/docs/installation/linux.html#backup-and-restore`" text="Learn more" />
           <br />
           <br />
@@ -18,14 +19,29 @@
 
     <f7-block v-if="ready" class="block-narrow">
       <f7-col>
+        <f7-block v-if="restore?.state === 'PENDING'" strong>
+          <p>
+            <strong>Restart openHAB to restore {{ restore.name }}.</strong> Changes made until then will be lost.
+          </p>
+          <f7-button outline @click="cancelRestore">Cancel Restore</f7-button>
+        </f7-block>
+        <f7-block v-else-if="restore?.state === 'FAILED'" strong class="text-color-red">
+          {{ restore.name }} could not be restored: {{ restore.error }}
+        </f7-block>
+        <f7-block v-else-if="restore?.state === 'COMPLETED'" strong>{{ restore.name }} has been restored.</f7-block>
+
         <f7-list>
-          <f7-list-button color="theme-alt" :class="{ disabled: running }" @click="createBackup">
-            {{ running ? 'Creating backup...' : 'Create Backup' }}
+          <f7-list-button color="theme-alt" :class="{ disabled: busy }" @click="createBackup">
+            {{ !running ? 'Create Backup' : preparingRestore ? 'Preparing restore...' : 'Creating backup...' }}
+          </f7-list-button>
+          <f7-list-button color="theme-alt" :class="{ disabled: busy }" @click="fileInput?.click()">
+            {{ uploading ? 'Uploading backup...' : 'Upload Backup' }}
           </f7-list-button>
         </f7-list>
-        <f7-progressbar v-if="running" infinite />
+        <input ref="fileInput" type="file" accept=".zip" class="display-none" @change="uploadBackup" />
+        <f7-progressbar v-if="busy" infinite />
 
-        <f7-block v-if="job?.state === 'FAILED'" strong class="text-color-red">The last backup failed: {{ job.error }}</f7-block>
+        <f7-block v-if="job?.state === 'FAILED'" strong class="text-color-red">The last job failed: {{ job.error }}</f7-block>
         <f7-block v-if="job?.skippedFiles?.length" strong>
           <div>{{ job.name }} does not contain these files, because they could not be read:</div>
           <div v-for="file in job.skippedFiles" :key="file">
@@ -50,6 +66,12 @@
                   tooltip="Download"
                   :class="{ disabled: downloading !== null }"
                   @click="downloadBackup(backup.name)" />
+                <f7-link
+                  v-if="restoreSupported"
+                  icon-f7="arrow_counterclockwise"
+                  tooltip="Restore"
+                  :class="{ disabled: busy }"
+                  @click="restoreBackup(backup)" />
                 <f7-link icon-f7="trash" color="red" tooltip="Delete" @click="deleteBackup(backup.name)" />
               </template>
             </f7-list-item>
@@ -72,7 +94,8 @@
 </style>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { f7 } from 'framework7-vue'
 import type { Router } from 'framework7'
 import dayjs from 'dayjs'
 import LocalizedFormat from 'dayjs/plugin/localizedFormat'
@@ -94,13 +117,35 @@ defineProps<{
 }>()
 
 // --- Composables ---
-const { backups, folder, job, running, load, create, remove } = useBackups((finishedJob) => {
-  void showToast(finishedJob.state === 'COMPLETED' ? 'Backup created' : 'Backup failed')
+const {
+  backups,
+  folder,
+  job,
+  running,
+  restore,
+  restoreSupported,
+  preparingRestore,
+  load,
+  create,
+  remove,
+  prepareRestore,
+  cancelRestore: cancelPreparedRestore,
+  upload
+} = useBackups((finishedJob, isRestore) => {
+  const completed = finishedJob.state === 'COMPLETED'
+  if (isRestore) {
+    void showToast(completed ? 'Restart openHAB to restore the backup' : 'Restore failed')
+  } else {
+    void showToast(completed ? 'Backup created' : 'Backup failed')
+  }
 })
 
 // --- State ---
 const ready = ref<boolean>(false)
 const downloading = ref<string | null>(null)
+const uploading = ref<boolean>(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const busy = computed<boolean>(() => running.value || uploading.value)
 
 // --- Lifecycle ---
 onMounted(async () => {
@@ -123,6 +168,56 @@ async function createBackup() {
     await create()
   } catch (error) {
     reportError('Failed to create backup', error)
+  }
+}
+
+async function uploadBackup() {
+  const file = fileInput.value?.files?.[0]
+  if (!file) return
+  uploading.value = true
+  try {
+    await upload(file)
+    void showToast('Backup uploaded')
+  } catch (error) {
+    reportError('Failed to upload backup', error)
+  } finally {
+    uploading.value = false
+    // The same file can be selected again.
+    if (fileInput.value) fileInput.value.value = ''
+  }
+}
+
+function restoreBackup(backup: api.Backup) {
+  const dialog = f7.dialog.create({
+    title: 'Restore Backup',
+    text: `Restore the backup of ${dayjs(backup.created).format('LLL')} (openHAB ${backup.version})? The current configuration and user data will be replaced when openHAB is restarted.`,
+    content: `<label class="display-flex align-items-center margin-top">
+        <span class="checkbox"><input type="checkbox" checked /><i class="icon-checkbox"></i></span>
+        <span class="margin-left-half">Back up the current state first</span>
+      </label>`,
+    buttons: [
+      { text: 'Cancel', keyCodes: [27] },
+      { text: 'Restore', color: 'red', onClick: () => void startRestore(backup.name, dialog.$el.find('input').prop('checked')) }
+    ],
+    destroyOnClose: true
+  })
+  dialog.open()
+}
+
+async function startRestore(name: string, backupCurrentState: boolean) {
+  try {
+    await prepareRestore(name, backupCurrentState)
+  } catch (error) {
+    reportError('Failed to restore backup', error)
+  }
+}
+
+async function cancelRestore() {
+  try {
+    await cancelPreparedRestore()
+    void showToast('Restore cancelled')
+  } catch (error) {
+    reportError('Failed to cancel the restore', error)
   }
 }
 

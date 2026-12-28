@@ -1922,6 +1922,26 @@
         ]
       }
     },
+    "/backups/restore": {
+      "delete": {
+        "tags": ["backups"],
+        "summary": "Cancels a restore that waits for the next start.",
+        "operationId": "cancelBackupRestore",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "No restore is waiting"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
     "/backups": {
       "get": {
         "tags": ["backups"],
@@ -2040,6 +2060,49 @@
           }
         ]
       },
+      "put": {
+        "tags": ["backups"],
+        "summary": "Adds a backup from a file.",
+        "operationId": "uploadBackup",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "backup name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/zip": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "400": {
+            "description": "The name or the file is not valid"
+          },
+          "409": {
+            "description": "A backup with that name already exists"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      },
       "delete": {
         "tags": ["backups"],
         "summary": "Deletes a backup.",
@@ -2100,6 +2163,49 @@
           },
           "404": {
             "description": "Token or backup not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/backups/{name}/restore": {
+      "post": {
+        "tags": ["backups"],
+        "summary": "Prepares restoring a backup, which replaces the configuration and user data at the next start.",
+        "operationId": "restoreBackup",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "backup name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "backupCurrentState",
+            "in": "query",
+            "description": "whether the current state is backed up before",
+            "schema": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted, the restore is prepared in the background."
+          },
+          "404": {
+            "description": "Backup not found"
+          },
+          "409": {
+            "description": "Another job is running or the installation does not support restoring backups."
           }
         },
         "security": [
@@ -8990,6 +9096,84 @@
           }
         }
       },
+      "Backup": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "BackupJob": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["RUNNING", "COMPLETED", "FAILED"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "skippedFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "BackupRestore": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": ["PENDING", "COMPLETED", "FAILED"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Backups": {
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "backups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Backup"
+            }
+          },
+          "job": {
+            "$ref": "#/components/schemas/BackupJob"
+          },
+          "restoreSupported": {
+            "type": "boolean"
+          },
+          "restore": {
+            "$ref": "#/components/schemas/BackupRestore"
+          }
+        }
+      },
       "ChannelType": {
         "required": ["UID", "advanced", "kind", "label", "parameterGroups", "parameters", "tags"],
         "type": "object",
@@ -10482,63 +10666,6 @@
           },
           "editable": {
             "type": "boolean"
-          }
-        }
-      },
-      "Backup": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "created": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "size": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "version": {
-            "type": "string"
-          }
-        }
-      },
-      "BackupJob": {
-        "type": "object",
-        "properties": {
-          "state": {
-            "type": "string",
-            "enum": ["RUNNING", "COMPLETED", "FAILED"]
-          },
-          "name": {
-            "type": "string"
-          },
-          "error": {
-            "type": "string"
-          },
-          "skippedFiles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "Backups": {
-        "type": "object",
-        "properties": {
-          "folder": {
-            "type": "string"
-          },
-          "backups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Backup"
-            }
-          },
-          "job": {
-            "$ref": "#/components/schemas/BackupJob"
           }
         }
       },

@@ -3,9 +3,17 @@ import { createApp, type App } from 'vue'
 
 import * as api from '@/api'
 import { ApiError } from '@/js/hey-api'
+import { uploadBackup } from './uploadBackup'
 import { useBackups } from './useBackups'
 
-vi.mock('@/api', () => ({ getBackups: vi.fn(), createBackup: vi.fn(), deleteBackup: vi.fn() }))
+vi.mock('@/api', () => ({
+  getBackups: vi.fn(),
+  createBackup: vi.fn(),
+  deleteBackup: vi.fn(),
+  restoreBackup: vi.fn(),
+  cancelBackupRestore: vi.fn()
+}))
+vi.mock('./uploadBackup', () => ({ uploadBackup: vi.fn() }))
 
 const backup = { name: 'openhab-backup-1.zip', created: '2026-12-26T12:00:00Z', size: 1, version: '5.4.0' }
 const respondWith = (...responses: object[]) => {
@@ -59,7 +67,7 @@ describe('useBackups', () => {
 
     expect(composable.running.value).toBe(false)
     expect(composable.backups.value).toEqual([backup])
-    expect(onJobFinished).toHaveBeenCalledExactlyOnceWith({ state: 'COMPLETED', name: backup.name })
+    expect(onJobFinished).toHaveBeenCalledExactlyOnceWith({ state: 'COMPLETED', name: backup.name }, false)
     await vi.advanceTimersByTimeAsync(10000)
     expect(api.getBackups).toHaveBeenCalledTimes(2)
   })
@@ -93,6 +101,42 @@ describe('useBackups', () => {
 
     await expect(composable.create()).rejects.toThrow('Forbidden')
     expect(composable.running.value).toBe(false)
+  })
+
+  it('follows a restore until it is waiting for the restart', async () => {
+    const restore = { state: 'PENDING', name: backup.name }
+    respondWith({ job: { state: 'RUNNING' } }, { restoreSupported: true, restore, job: { state: 'COMPLETED' } })
+
+    await composable.prepareRestore(backup.name, false)
+    expect(api.restoreBackup).toHaveBeenCalledExactlyOnceWith({ name: backup.name, backupCurrentState: false })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(composable.preparingRestore.value).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(composable.preparingRestore.value).toBe(false)
+    expect(composable.restoreSupported.value).toBe(true)
+    expect(composable.restore.value).toEqual(restore)
+    expect(onJobFinished).toHaveBeenCalledExactlyOnceWith({ state: 'COMPLETED' }, true)
+  })
+
+  it('reports a restore that cannot be started', async () => {
+    vi.mocked(api.restoreBackup).mockRejectedValueOnce(new ApiError('Conflict', new Response(null, { status: 409 })))
+
+    await expect(composable.prepareRestore(backup.name, true)).rejects.toThrow('Conflict')
+    expect(composable.running.value).toBe(false)
+    expect(composable.preparingRestore.value).toBe(false)
+  })
+
+  it('updates the list after cancelling a restore and uploading a backup', async () => {
+    respondWith({ restore: null }, { backups: [backup] })
+    const file = new File(['content'], backup.name)
+
+    await composable.cancelRestore()
+    expect(composable.restore.value).toBeNull()
+    await composable.upload(file)
+
+    expect(uploadBackup).toHaveBeenCalledExactlyOnceWith(file)
+    expect(composable.backups.value).toEqual([backup])
   })
 
   it('stops polling when the page is closed', async () => {

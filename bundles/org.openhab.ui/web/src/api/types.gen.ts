@@ -278,6 +278,34 @@ export type BackupDownload = {
     token: string;
 };
 
+export type Backup = {
+    name: string;
+    created: string;
+    size: number;
+    version: string;
+};
+
+export type BackupJob = {
+    state: 'RUNNING' | 'COMPLETED' | 'FAILED';
+    name: string;
+    error: string;
+    skippedFiles: Array<string>;
+};
+
+export type BackupRestore = {
+    state: 'PENDING' | 'COMPLETED' | 'FAILED';
+    name: string;
+    error: string;
+};
+
+export type Backups = {
+    folder: string;
+    backups: Array<Backup>;
+    job: BackupJob;
+    restoreSupported: boolean;
+    restore: BackupRestore;
+};
+
 export type ChannelType = {
     parameters: Array<ConfigDescriptionParameter>;
     parameterGroups: Array<ConfigDescriptionParameterGroup>;
@@ -774,26 +802,6 @@ export type EnrichedItemChannelLink = {
         };
     };
     editable: boolean;
-};
-
-export type Backup = {
-    name: string;
-    created: string;
-    size: number;
-    version: string;
-};
-
-export type BackupJob = {
-    state: 'RUNNING' | 'COMPLETED' | 'FAILED';
-    name: string;
-    error: string;
-    skippedFiles: Array<string>;
-};
-
-export type Backups = {
-    folder: string;
-    backups: Array<Backup>;
-    job: BackupJob;
 };
 
 export type BrokenItemChannelLink = {
@@ -2709,6 +2717,27 @@ export type UninstallAddonResponses = {
     200: unknown;
 };
 
+export type CancelBackupRestoreData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/backups/restore';
+};
+
+export type CancelBackupRestoreErrors = {
+    /**
+     * No restore is waiting
+     */
+    404: unknown;
+};
+
+export type CancelBackupRestoreResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
 export type GetBackupsData = {
     body?: never;
     path?: never;
@@ -2828,6 +2857,36 @@ export type DownloadBackupResponses = {
 
 export type DownloadBackupResponse = DownloadBackupResponses[keyof DownloadBackupResponses];
 
+export type UploadBackupData = {
+    body: Blob | File;
+    path: {
+        /**
+         * backup name
+         */
+        name: string;
+    };
+    query?: never;
+    url: '/backups/{name}';
+};
+
+export type UploadBackupErrors = {
+    /**
+     * The name or the file is not valid
+     */
+    400: unknown;
+    /**
+     * A backup with that name already exists
+     */
+    409: unknown;
+};
+
+export type UploadBackupResponses = {
+    /**
+     * Created
+     */
+    201: unknown;
+};
+
 export type DownloadBackupByTokenData = {
     body?: never;
     path: {
@@ -2855,6 +2914,41 @@ export type DownloadBackupByTokenResponses = {
 };
 
 export type DownloadBackupByTokenResponse = DownloadBackupByTokenResponses[keyof DownloadBackupByTokenResponses];
+
+export type RestoreBackupData = {
+    body?: never;
+    path: {
+        /**
+         * backup name
+         */
+        name: string;
+    };
+    query?: {
+        /**
+         * whether the current state is backed up before
+         */
+        backupCurrentState?: boolean;
+    };
+    url: '/backups/{name}/restore';
+};
+
+export type RestoreBackupErrors = {
+    /**
+     * Backup not found
+     */
+    404: unknown;
+    /**
+     * Another job is running or the installation does not support restoring backups.
+     */
+    409: unknown;
+};
+
+export type RestoreBackupResponses = {
+    /**
+     * Accepted, the restore is prepared in the background.
+     */
+    202: unknown;
+};
 
 export type GetChannelTypesData = {
     body?: never;

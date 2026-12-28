@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 
 import * as api from '@/api'
 import { ApiError } from '@/js/hey-api'
+import { uploadBackup } from './uploadBackup'
 
 const POLL_INTERVAL_MS = 2000
 
@@ -10,10 +11,13 @@ const POLL_INTERVAL_MS = 2000
  *
  * @param onJobFinished called when a job that was running while this composable was in use has finished
  */
-export function useBackups(onJobFinished: (job: api.BackupJob) => void) {
+export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolean) => void) {
   const backups = ref<api.Backup[]>([])
   const folder = ref<string>('')
   const job = ref<api.BackupJob | null>(null)
+  const restore = ref<api.BackupRestore | null>(null)
+  const restoreSupported = ref<boolean>(false)
+  const preparingRestore = ref<boolean>(false)
   const running = computed<boolean>(() => job.value?.state === 'RUNNING')
 
   let pollTimer: ReturnType<typeof setTimeout> | undefined
@@ -41,11 +45,15 @@ export function useBackups(onJobFinished: (job: api.BackupJob) => void) {
     backups.value = data?.backups ?? []
     folder.value = data?.folder ?? ''
     job.value = data?.job ?? null
+    restore.value = data?.restore ?? null
+    restoreSupported.value = data?.restoreSupported ?? false
 
     if (running.value) {
       schedulePoll()
     } else if (wasRunning && job.value) {
-      onJobFinished(job.value)
+      const restorePrepared = preparingRestore.value
+      preparingRestore.value = false
+      onJobFinished(job.value, restorePrepared)
     }
   }
 
@@ -56,8 +64,28 @@ export function useBackups(onJobFinished: (job: api.BackupJob) => void) {
       if (!(error instanceof ApiError && error.response.status === 409)) throw error
       // A backup has already been started somewhere else, which is followed instead.
     }
+    follow()
+  }
+
+  function follow() {
     job.value = { state: 'RUNNING', name: '', error: '', skippedFiles: [] }
     schedulePoll()
+  }
+
+  async function prepareRestore(name: string, backupCurrentState: boolean) {
+    await api.restoreBackup({ name, backupCurrentState })
+    preparingRestore.value = true
+    follow()
+  }
+
+  async function cancelRestore() {
+    await api.cancelBackupRestore()
+    await load()
+  }
+
+  async function upload(file: File) {
+    await uploadBackup(file)
+    await load()
   }
 
   async function remove(name: string) {
@@ -65,5 +93,19 @@ export function useBackups(onJobFinished: (job: api.BackupJob) => void) {
     await load()
   }
 
-  return { backups, folder, job, running, load, create, remove }
+  return {
+    backups,
+    folder,
+    job,
+    running,
+    restore,
+    restoreSupported,
+    preparingRestore,
+    load,
+    create,
+    remove,
+    prepareRestore,
+    cancelRestore,
+    upload
+  }
 }
