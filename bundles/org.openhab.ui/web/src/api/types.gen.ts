@@ -303,6 +303,7 @@ export type Backups = {
     backups: Array<Backup>;
     job: BackupJob;
     restoreSupported: boolean;
+    restartSupported: boolean;
     restore: BackupRestore;
 };
 

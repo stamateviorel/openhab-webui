@@ -24,15 +24,17 @@ const respondWith = (...responses: object[]) => {
 
 describe('useBackups', () => {
   const onJobFinished = vi.fn()
+  const onRestarted = vi.fn()
   let app: App
   let composable: ReturnType<typeof useBackups>
 
   beforeEach(() => {
     vi.useFakeTimers()
     onJobFinished.mockReset()
+    onRestarted.mockReset()
     app = createApp({
       setup() {
-        composable = useBackups(onJobFinished)
+        composable = useBackups(onJobFinished, onRestarted)
         return () => null
       }
     })
@@ -117,6 +119,52 @@ describe('useBackups', () => {
     expect(composable.restoreSupported.value).toBe(true)
     expect(composable.restore.value).toEqual(restore)
     expect(onJobFinished).toHaveBeenCalledExactlyOnceWith({ state: 'COMPLETED' }, true)
+  })
+
+  describe('when openHAB restarts to restore a backup', () => {
+    const pending = { restartSupported: true, restore: { state: 'PENDING', name: backup.name }, job: { state: 'COMPLETED' } }
+
+    beforeEach(async () => {
+      respondWith(pending, pending)
+      await composable.prepareRestore(backup.name, true)
+      await vi.advanceTimersByTimeAsync(4000)
+      expect(composable.restarting.value).toBe(true)
+      expect(onJobFinished).toHaveBeenCalledTimes(1)
+      vi.mocked(api.getBackups)
+        .mockRejectedValueOnce(new ApiError('Unauthorized', new Response(null, { status: 401 })))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new ApiError('Not Found', new Response(null, { status: 404 })))
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(onRestarted).not.toHaveBeenCalled()
+    })
+
+    afterEach(() => vi.unstubAllGlobals())
+
+    const respondToPageWith = (...states: number[]) => {
+      const fetch = vi.fn()
+      states.forEach((status) => fetch.mockResolvedValueOnce(new Response(null, { status })))
+      vi.stubGlobal('fetch', fetch)
+    }
+
+    it.each(['COMPLETED', 'FAILED'])('waits until the restore is %s', async (state) => {
+      const finished = { restartSupported: true, restore: { state, name: backup.name } } as never
+      vi.mocked(api.getBackups).mockResolvedValueOnce(finished).mockResolvedValueOnce(finished)
+      respondToPageWith(404, 200)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(onRestarted).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(10000)
+
+      expect(onRestarted).toHaveBeenCalledTimes(1)
+      expect(onJobFinished).toHaveBeenCalledTimes(1)
+    })
+
+    it('stops waiting if the user has to log in again', async () => {
+      respondToPageWith(200)
+      vi.mocked(api.getBackups).mockRejectedValueOnce(new ApiError('Unauthorized', new Response(null, { status: 401 })))
+      await vi.advanceTimersByTimeAsync(10000)
+
+      expect(onRestarted).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('reports a restore that cannot be started', async () => {

@@ -977,7 +977,7 @@ export const downloadBackupByToken = <ThrowOnError extends boolean = false>(para
 };
 
 /**
- * Prepares restoring a backup, which replaces the configuration and user data at the next start.
+ * Prepares restoring a backup, which replaces the configuration and user data at the next start, and restarts openHAB if that is possible.
  */
 export const restoreBackup = <ThrowOnError extends boolean = false>(parameters: {
     name: string;

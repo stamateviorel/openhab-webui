@@ -2175,7 +2175,7 @@
     "/backups/{name}/restore": {
       "post": {
         "tags": ["backups"],
-        "summary": "Prepares restoring a backup, which replaces the configuration and user data at the next start.",
+        "summary": "Prepares restoring a backup, which replaces the configuration and user data at the next start, and restarts openHAB if that is possible.",
         "operationId": "restoreBackup",
         "parameters": [
           {
@@ -9167,6 +9167,9 @@
             "$ref": "#/components/schemas/BackupJob"
           },
           "restoreSupported": {
+            "type": "boolean"
+          },
+          "restartSupported": {
             "type": "boolean"
           },
           "restore": {

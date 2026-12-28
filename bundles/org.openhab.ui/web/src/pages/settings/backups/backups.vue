@@ -19,16 +19,21 @@
 
     <f7-block v-if="ready" class="block-narrow">
       <f7-col>
-        <f7-block v-if="restore?.state === 'PENDING'" strong>
-          <p>
-            <strong>Restart openHAB to restore {{ restore.name }}.</strong> Changes made until then will be lost.
-          </p>
-          <f7-button outline @click="cancelRestore">Cancel Restore</f7-button>
-        </f7-block>
-        <f7-block v-else-if="restore?.state === 'FAILED'" strong class="text-color-red">
-          {{ restore.name }} could not be restored: {{ restore.error }}
-        </f7-block>
-        <f7-block v-else-if="restore?.state === 'COMPLETED'" strong>{{ restore.name }} has been restored.</f7-block>
+        <template v-if="!preparingRestore">
+          <f7-block v-if="restarting" strong>
+            <strong>openHAB is restarting to restore {{ restore?.name }}.</strong> This can take a few minutes.
+          </f7-block>
+          <f7-block v-else-if="restore?.state === 'PENDING'" strong>
+            <p>
+              <strong>Restart openHAB to restore {{ restore.name }}.</strong> Changes made until then will be lost.
+            </p>
+            <f7-button outline @click="cancelRestore">Cancel Restore</f7-button>
+          </f7-block>
+          <f7-block v-else-if="restore?.state === 'FAILED'" strong class="text-color-red">
+            {{ restore.name }} could not be restored: {{ restore.error }}
+          </f7-block>
+          <f7-block v-else-if="restore?.state === 'COMPLETED'" strong>{{ restore.name }} has been restored.</f7-block>
+        </template>
 
         <f7-list>
           <f7-list-button color="theme-alt" :class="{ disabled: busy }" @click="createBackup">
@@ -124,6 +129,8 @@ const {
   running,
   restore,
   restoreSupported,
+  restartSupported,
+  restarting,
   preparingRestore,
   load,
   create,
@@ -131,21 +138,25 @@ const {
   prepareRestore,
   cancelRestore: cancelPreparedRestore,
   upload
-} = useBackups((finishedJob, isRestore) => {
-  const completed = finishedJob.state === 'COMPLETED'
-  if (isRestore) {
-    void showToast(completed ? 'Restart openHAB to restore the backup' : 'Restore failed')
-  } else {
-    void showToast(completed ? 'Backup created' : 'Backup failed')
-  }
-})
+} = useBackups(
+  (finishedJob, isRestore) => {
+    const completed = finishedJob.state === 'COMPLETED'
+    if (!isRestore) {
+      void showToast(completed ? 'Backup created' : 'Backup failed')
+    } else if (!restarting.value) {
+      void showToast(completed ? 'Restart openHAB to restore the backup' : 'Restore failed')
+    }
+  },
+  // Everything that has been loaded before may be outdated.
+  () => window.location.reload()
+)
 
 // --- State ---
 const ready = ref<boolean>(false)
 const downloading = ref<string | null>(null)
 const uploading = ref<boolean>(false)
 const fileInput = ref<HTMLInputElement | null>(null)
-const busy = computed<boolean>(() => running.value || uploading.value)
+const busy = computed<boolean>(() => running.value || restarting.value || uploading.value)
 
 // --- Lifecycle ---
 onMounted(async () => {
@@ -190,7 +201,7 @@ async function uploadBackup() {
 function restoreBackup(backup: api.Backup) {
   const dialog = f7.dialog.create({
     title: 'Restore Backup',
-    text: `Restore the backup of ${dayjs(backup.created).format('LLL')} (openHAB ${backup.version})? The current configuration and user data will be replaced when openHAB is restarted.`,
+    text: `Restore the backup of ${dayjs(backup.created).format('LLL')} (openHAB ${backup.version})? ${restartSupported.value ? 'openHAB will be restarted, and the' : 'The'} current configuration and user data will be replaced${restartSupported.value ? '' : ' when openHAB is restarted'}.`,
     content: `<label class="display-flex align-items-center margin-top">
         <span class="checkbox"><input type="checkbox" checked /><i class="icon-checkbox"></i></span>
         <span class="margin-left-half">Back up the current state first</span>
