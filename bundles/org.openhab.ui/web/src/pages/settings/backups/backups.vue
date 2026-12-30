@@ -7,8 +7,8 @@
     <f7-block class="block-narrow">
       <f7-col>
         <f7-block-footer class="padding-horizontal">
-          A backup contains the configuration and user data of openHAB. It can be restored
-          {{ restoreSupported ? 'here or ' : '' }}with the restore script of openHAB.
+          A backup contains the <code>conf</code> and <code>userdata</code> folders of openHAB. Data in an external database, such as
+          InfluxDB, is not included. A backup can be restored {{ restoreSupported ? 'here or ' : '' }}with the restore script of openHAB.
           <f7-link external target="_blank" :href="`${websiteUrl}/docs/installation/linux.html#backup-and-restore`" text="Learn more" />
           <br />
           <br />
@@ -201,7 +201,7 @@ async function uploadBackup() {
 function restoreBackup(backup: api.Backup) {
   const dialog = f7.dialog.create({
     title: 'Restore Backup',
-    text: `Restore the backup of ${dayjs(backup.created).format('LLL')} (openHAB ${backup.version})? ${restartSupported.value ? 'openHAB will be restarted, and the' : 'The'} current configuration and user data will be replaced${restartSupported.value ? '' : ' when openHAB is restarted'}.`,
+    text: `Restore the backup of ${dayjs(backup.created).format('LLL')} (openHAB ${backup.version})? ${restartSupported.value ? 'openHAB will be restarted, and the' : 'The'} content of the conf and userdata folders will be replaced${restartSupported.value ? '' : ' when openHAB is restarted'}.`,
     content: `<label class="display-flex align-items-center margin-top">
         <span class="checkbox"><input type="checkbox" checked /><i class="icon-checkbox"></i></span>
         <span class="margin-left-half">Back up the current state first</span>
