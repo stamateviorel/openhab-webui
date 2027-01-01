@@ -1457,6 +1457,698 @@
         }
       }
     },
+    "/auth/roles/{name}": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get a role.",
+        "operationId": "getRoleByName",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Role not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      },
+      "put": {
+        "tags": ["auth"],
+        "summary": "Create a role, or replace its description and permissions.",
+        "operationId": "putRole",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Role"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Role updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Role created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Role"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid name or permission"
+          },
+          "405": {
+            "description": "Role is not editable"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["auth"],
+        "summary": "Delete a role that no user has.",
+        "operationId": "deleteRole",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Role not found"
+          },
+          "405": {
+            "description": "Role is not editable"
+          },
+          "409": {
+            "description": "Role is assigned to users"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/roles": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get all roles.",
+        "operationId": "getRoles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Role"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}/password": {
+      "put": {
+        "tags": ["auth"],
+        "summary": "Change the password of a user.",
+        "operationId": "changeUserPassword",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Missing required fields"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get all registered users.",
+        "operationId": "getUsers",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      },
+      "post": {
+        "tags": ["auth"],
+        "summary": "Create a new user.",
+        "operationId": "createUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUser"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid fields"
+          },
+          "409": {
+            "description": "User already exists"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get a specific user by user ID.",
+        "operationId": "getUserById",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["auth"],
+        "summary": "Delete a user.",
+        "operationId": "deleteUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Cannot delete own account"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "The user is the last administrator"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/apitokens": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get all API tokens across all users.",
+        "operationId": "getAllUserApiTokens",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "query",
+            "description": "Filter by username.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of data to return. This parameter will enable paging.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pagelength",
+            "in": "query",
+            "description": "The length of each page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "orderby",
+            "in": "query",
+            "description": "Order by field: user, name, createdTime.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Sort direction: asc or desc.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserApiToken"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/sessions": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get all sessions across all users.",
+        "operationId": "getAllUserSessions",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "query",
+            "description": "Filter by username.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page number of data to return. This parameter will enable paging.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pagelength",
+            "in": "query",
+            "description": "The length of each page.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "orderby",
+            "in": "query",
+            "description": "Order by field: user, createdTime, lastRefreshTime.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "description": "Sort direction: asc or desc.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminUserSession"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}/apitokens": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get all API tokens for a specific user.",
+        "operationId": "getUserApiTokens",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserApiToken"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User authentication is not managed by openHAB"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}/sessions": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Get all sessions for a specific user.",
+        "operationId": "getUserSessions",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserSession"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "User authentication is not managed by openHAB"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}/apitokens/{tokenName}": {
+      "delete": {
+        "tags": ["auth"],
+        "summary": "Revoke a specific API token for a user.",
+        "operationId": "revokeUserApiToken",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tokenName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "User or API token not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}/sessions/{sessionId}": {
+      "delete": {
+        "tags": ["auth"],
+        "summary": "Revoke a specific session for a user.",
+        "operationId": "revokeUserSession",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "User or session not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/auth/users/{userId}/roles": {
+      "put": {
+        "tags": ["auth"],
+        "summary": "Update the roles of a user (replaces all existing roles).",
+        "operationId": "updateUserRoles",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "uniqueItems": true,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid roles"
+          },
+          "404": {
+            "description": "User not found"
+          },
+          "409": {
+            "description": "The user is the last administrator"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
     "/addons": {
       "get": {
         "tags": ["addons"],
@@ -11774,6 +12466,113 @@
               "type": "string",
               "enum": ["PNG", "SVG"]
             }
+          }
+        }
+      },
+      "Permission": {
+        "required": ["action", "resourceType", "selector"],
+        "type": "object",
+        "properties": {
+          "resourceType": {
+            "type": "string",
+            "enum": ["ITEM", "PAGE", "SITEMAP"]
+          },
+          "selector": {
+            "type": "string",
+            "description": "* for all, id:<name>, and for items also group:<name>, tag:<name> or location:<name>"
+          },
+          "action": {
+            "type": "string",
+            "example": "READ"
+          }
+        }
+      },
+      "Role": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            }
+          },
+          "editable": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        }
+      },
+      "ChangePassword": {
+        "type": "object",
+        "properties": {
+          "newPassword": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateUser": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AdminUserApiToken": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "createdTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "type": "string"
+          }
+        }
+      },
+      "AdminUserSession": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "createdTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastRefreshTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "clientId": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
           }
         }
       }

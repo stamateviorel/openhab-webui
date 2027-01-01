@@ -2,7 +2,7 @@
 
 import { buildClientParams, type Client, type ClientMeta, type Options as Options2, type RequestResult, type ServerSentEventsResult, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { AddMemberToGroupItemErrors, AddMemberToGroupItemResponses, AddMetadataToItemErrors, AddMetadataToItemResponses, AddOrUpdateItemInRegistryErrors, AddOrUpdateItemInRegistryResponses, AddOrUpdateItemsInRegistryErrors, AddOrUpdateItemsInRegistryResponses, AddOrUpdateSitemapInRegistryErrors, AddOrUpdateSitemapInRegistryResponses, AddTagToItemErrors, AddTagToItemResponses, AddUiComponentToNamespaceResponses, ApproveInboxItemByIdErrors, ApproveInboxItemByIdResponses, CanSerializeRulesErrors, CanSerializeRulesResponses, CreateErrors, CreateFileFormatForItemsErrors, CreateFileFormatForItemsResponses, CreateFileFormatForRulesErrors, CreateFileFormatForRulesResponses, CreateFileFormatForRuleTemplatesErrors, CreateFileFormatForRuleTemplatesResponses, CreateFileFormatForSemanticTagsErrors, CreateFileFormatForSemanticTagsResponses, CreateFileFormatForSitemapsErrors, CreateFileFormatForSitemapsResponses, CreateFileFormatForThingsErrors, CreateFileFormatForThingsResponses, CreateResponses, CreateRuleErrors, CreateRuleResponses, CreateSemanticTagErrors, CreateSemanticTagResponses, CreateSitemapEventSubscriptionErrors, CreateSitemapEventSubscriptionResponses, CreateThingInRegistryErrors, CreateThingInRegistryResponses, DeleteConversationByIdErrors, DeleteConversationByIdResponses, DeleteItemFromPersistenceServiceErrors, DeleteItemFromPersistenceServiceResponses, DeletePersistenceServiceConfigurationErrors, DeletePersistenceServiceConfigurationResponses, DeleteRuleErrors, DeleteRuleResponses, DeleteServiceConfigErrors, DeleteServiceConfigResponses, DeleteSessionErrors, DeleteSessionResponses, DeleteTransformationErrors, DeleteTransformationResponses, EnableRuleErrors, EnableRuleResponses, EnableThingErrors, EnableThingResponses, EnrichedSemanticTag, ExecuteThingActionErrors, ExecuteThingActionResponses, FileFormat, FlagInboxItemAsIgnoredResponses, GetAddonByIdErrors, GetAddonByIdResponses, GetAddonConfigurationErrors, GetAddonConfigurationResponses, GetAddonsErrors, GetAddonServicesErrors, GetAddonServicesResponses, GetAddonsResponses, GetAddonTypesResponses, GetApiTokensErrors, GetApiTokensResponses, GetAudioDefaultSinkErrors, GetAudioDefaultSinkResponses, GetAudioDefaultSourceErrors, GetAudioDefaultSourceResponses, GetAudioSinksResponses, GetAudioSourcesResponses, GetAvailableActionsForThingResponses, GetAvailableFirmwaresForThingResponses, GetBindingsWithDiscoverySupportResponses, GetChannelTypeByUidErrors, GetChannelTypeByUidResponses, GetChannelTypesResponses, GetConfigDescriptionByUriErrors, GetConfigDescriptionByUriResponses, GetConfigDescriptionsResponses, GetConversationByIdErrors, GetConversationByIdResponses, GetDefaultVoiceErrors, GetDefaultVoiceResponses, GetDiscoveredInboxItemsResponses, GetDiscoveryServicesInfoErrors, GetDiscoveryServicesInfoResponses, GetEventsErrors, GetEventsResponses, GetIconSetsResponses, GetItemByNameErrors, GetItemByNameResponses, GetItemDataFromPersistenceServiceErrors, GetItemDataFromPersistenceServiceResponses, GetItemLinkErrors, GetItemLinkResponses, GetItemLinksResponses, GetItemNamespacesErrors, GetItemNamespacesResponses, GetItemsForPersistenceServiceErrors, GetItemsForPersistenceServiceResponses, GetItemsResponses, GetItemState1Errors, GetItemState1Responses, GetLinkableItemTypesByChannelTypeUidErrors, GetLinkableItemTypesByChannelTypeUidResponses, GetLlmToolsResponses, GetLogger1Responses, GetLoggerResponses, GetModuleTypeByIdErrors, GetModuleTypeByIdResponses, GetModuleTypesResponses, GetOAuthTokenErrors, GetOAuthTokenResponses, GetOrphanLinksResponses, GetPersistenceHealthResponses, GetPersistenceServiceConfigurationErrors, GetPersistenceServiceConfigurationResponses, GetPersistenceServicesResponses, GetPersistenceServiceStrategySuggestionsErrors, GetPersistenceServiceStrategySuggestionsResponses, GetProfileTypesResponses, GetRegisteredUiComponentsInNamespaceResponses, GetRootResponses, GetRuleActionsErrors, GetRuleActionsResponses, GetRuleByIdErrors, GetRuleByIdResponses, GetRuleConditionsErrors, GetRuleConditionsResponses, GetRuleConfigurationErrors, GetRuleConfigurationResponses, GetRuleModuleByIdErrors, GetRuleModuleByIdResponses, GetRuleModuleConfigErrors, GetRuleModuleConfigParameterErrors, GetRuleModuleConfigParameterResponses, GetRuleModuleConfigResponses, GetRulesResponses, GetRuleTriggersErrors, GetRuleTriggersResponses, GetScheduleRuleSimulationsErrors, GetScheduleRuleSimulationsResponses, GetSemanticItemErrors, GetSemanticItemResponses, GetSemanticsHealthErrors, GetSemanticsHealthResponses, GetSemanticTagAndSubTagsErrors, GetSemanticTagAndSubTagsResponses, GetSemanticTagsResponses, GetServiceConfigErrors, GetServiceConfigResponses, GetServiceContextResponses, GetServicesByIdErrors, GetServicesByIdResponses, GetServicesResponses, GetSessionsForCurrentUserErrors, GetSessionsForCurrentUserResponses, GetSitemapByNameResponses, GetSitemapDefinitionByNameErrors, GetSitemapDefinitionByNameResponses, GetSitemapDefinitionsResponses, GetSitemapEvents1Errors, GetSitemapEvents1Response, GetSitemapEvents1Responses, GetSitemapEventsErrors, GetSitemapEventsResponse, GetSitemapEventsResponses, GetSitemapsResponses, GetSuggestedAddonsResponses, GetSystemInformationResponses, GetTemplateByIdErrors, GetTemplateByIdResponses, GetTemplatesResponses, GetThingByIdErrors, GetThingByIdResponses, GetThingConfigStatusErrors, GetThingConfigStatusResponses, GetThingFirmwareStatusResponses, GetThingsResponses, GetThingStatusErrors, GetThingStatusResponses, GetThingTypeByIdErrors, GetThingTypeByIdResponses, GetThingTypesResponses, GetTransformationErrors, GetTransformationResponses, GetTransformationServicesResponses, GetTransformationsResponses, GetUiComponentInNamespaceErrors, GetUiComponentInNamespaceResponses, GetUiTilesResponses, GetUoMInformationResponses, GetUuidResponses, GetVoiceInterpreterByUidErrors, GetVoiceInterpreterByUidResponses, GetVoiceInterpretersResponses, GetVoicesResponses, GroupItem, InitNewStateTackerResponses, InstallAddonByIdErrors, InstallAddonByIdResponses, InstallAddonFromUrlErrors, InstallAddonFromUrlResponses, InterpretationRequest, InterpretJsonErrors, InterpretJsonResponses, InterpretTextByDefaultInterpreterErrors, InterpretTextByDefaultInterpreterResponses, InterpretTextErrors, InterpretTextResponses, Item, ItemChannelLink, LinkItemToChannelErrors, LinkItemToChannelResponses, ListConversationsResponses, ListenAndAnswerErrors, ListenAndAnswerResponses, LoggerInfo, Metadata, ParseErrors, ParseResponses, PersistenceServiceConfiguration, PollDataForPageErrors, PollDataForPageResponses, PollDataForSitemapErrors, PollDataForSitemapResponses, PurgeDatabase1Responses, PurgeDatabaseResponses, PutLoggerErrors, PutLoggerResponses, PutPersistenceServiceConfigurationErrors, PutPersistenceServiceConfigurationResponses, PutTransformationErrors, PutTransformationResponses, RegenerateRuleErrors, RegenerateRuleResponses, RemoveAllLinksForObjectResponses, RemoveAllMetadataFromItemErrors, RemoveAllMetadataFromItemResponses, RemoveApiTokenErrors, RemoveApiTokenResponses, RemoveIgnoreFlagOnInboxItemResponses, RemoveItemFromInboxErrors, RemoveItemFromInboxResponses, RemoveItemFromRegistryErrors, RemoveItemFromRegistryResponses, RemoveLoggerResponses, RemoveMemberFromGroupItemErrors, RemoveMemberFromGroupItemResponses, RemoveMetadataFromItemErrors, RemoveMetadataFromItemResponses, RemoveSemanticTagErrors, RemoveSemanticTagResponses, RemoveSitemapFromRegistryErrors, RemoveSitemapFromRegistryResponses, RemoveTagFromItemErrors, RemoveTagFromItemResponses, RemoveThingByIdErrors, RemoveThingByIdResponses, RemoveUiComponentFromNamespaceErrors, RemoveUiComponentFromNamespaceResponses, RootUiComponent, Rule, RunRuleNow1Errors, RunRuleNow1Responses, ScanErrors, ScanResponses, SendItemCommandErrors, SendItemCommandResponses, SetRuleModuleConfigParameterErrors, SetRuleModuleConfigParameterResponses, SitemapDefinition, StartDialogErrors, StartDialogResponses, StopDialogErrors, StopDialogResponses, StoreItemDataInPersistenceServiceErrors, StoreItemDataInPersistenceServiceResponses, StringList, TextToSpeechResponses, Thing, Transformation, UninstallAddonErrors, UninstallAddonResponses, UnlinkItemFromChannelErrors, UnlinkItemFromChannelResponses, UpdateAddonConfigurationErrors, UpdateAddonConfigurationResponses, UpdateItemListForStateUpdatesErrors, UpdateItemListForStateUpdatesResponses, UpdateItemStateErrors, UpdateItemStateResponses, UpdateRuleConfigurationErrors, UpdateRuleConfigurationResponses, UpdateRuleErrors, UpdateRuleResponses, UpdateSemanticTagErrors, UpdateSemanticTagResponses, UpdateServiceConfigErrors, UpdateServiceConfigResponses, UpdateThingConfigErrors, UpdateThingConfigResponses, UpdateThingErrors, UpdateThingFirmwareErrors, UpdateThingFirmwareResponses, UpdateThingResponses, UpdateUiComponentInNamespaceErrors, UpdateUiComponentInNamespaceResponses } from './types.gen';
+import type { AddMemberToGroupItemErrors, AddMemberToGroupItemResponses, AddMetadataToItemErrors, AddMetadataToItemResponses, AddOrUpdateItemInRegistryErrors, AddOrUpdateItemInRegistryResponses, AddOrUpdateItemsInRegistryErrors, AddOrUpdateItemsInRegistryResponses, AddOrUpdateSitemapInRegistryErrors, AddOrUpdateSitemapInRegistryResponses, AddTagToItemErrors, AddTagToItemResponses, AddUiComponentToNamespaceResponses, ApproveInboxItemByIdErrors, ApproveInboxItemByIdResponses, CanSerializeRulesErrors, CanSerializeRulesResponses, ChangePassword, ChangeUserPasswordErrors, ChangeUserPasswordResponses, CreateErrors, CreateFileFormatForItemsErrors, CreateFileFormatForItemsResponses, CreateFileFormatForRulesErrors, CreateFileFormatForRulesResponses, CreateFileFormatForRuleTemplatesErrors, CreateFileFormatForRuleTemplatesResponses, CreateFileFormatForSemanticTagsErrors, CreateFileFormatForSemanticTagsResponses, CreateFileFormatForSitemapsErrors, CreateFileFormatForSitemapsResponses, CreateFileFormatForThingsErrors, CreateFileFormatForThingsResponses, CreateResponses, CreateRuleErrors, CreateRuleResponses, CreateSemanticTagErrors, CreateSemanticTagResponses, CreateSitemapEventSubscriptionErrors, CreateSitemapEventSubscriptionResponses, CreateThingInRegistryErrors, CreateThingInRegistryResponses, CreateUser, CreateUserErrors, CreateUserResponses, DeleteConversationByIdErrors, DeleteConversationByIdResponses, DeleteItemFromPersistenceServiceErrors, DeleteItemFromPersistenceServiceResponses, DeletePersistenceServiceConfigurationErrors, DeletePersistenceServiceConfigurationResponses, DeleteRoleErrors, DeleteRoleResponses, DeleteRuleErrors, DeleteRuleResponses, DeleteServiceConfigErrors, DeleteServiceConfigResponses, DeleteSessionErrors, DeleteSessionResponses, DeleteTransformationErrors, DeleteTransformationResponses, DeleteUserErrors, DeleteUserResponses, EnableRuleErrors, EnableRuleResponses, EnableThingErrors, EnableThingResponses, EnrichedSemanticTag, ExecuteThingActionErrors, ExecuteThingActionResponses, FileFormat, FlagInboxItemAsIgnoredResponses, GetAddonByIdErrors, GetAddonByIdResponses, GetAddonConfigurationErrors, GetAddonConfigurationResponses, GetAddonsErrors, GetAddonServicesErrors, GetAddonServicesResponses, GetAddonsResponses, GetAddonTypesResponses, GetAllUserApiTokensResponses, GetAllUserSessionsResponses, GetApiTokensErrors, GetApiTokensResponses, GetAudioDefaultSinkErrors, GetAudioDefaultSinkResponses, GetAudioDefaultSourceErrors, GetAudioDefaultSourceResponses, GetAudioSinksResponses, GetAudioSourcesResponses, GetAvailableActionsForThingResponses, GetAvailableFirmwaresForThingResponses, GetBindingsWithDiscoverySupportResponses, GetChannelTypeByUidErrors, GetChannelTypeByUidResponses, GetChannelTypesResponses, GetConfigDescriptionByUriErrors, GetConfigDescriptionByUriResponses, GetConfigDescriptionsResponses, GetConversationByIdErrors, GetConversationByIdResponses, GetDefaultVoiceErrors, GetDefaultVoiceResponses, GetDiscoveredInboxItemsResponses, GetDiscoveryServicesInfoErrors, GetDiscoveryServicesInfoResponses, GetEventsErrors, GetEventsResponses, GetIconSetsResponses, GetItemByNameErrors, GetItemByNameResponses, GetItemDataFromPersistenceServiceErrors, GetItemDataFromPersistenceServiceResponses, GetItemLinkErrors, GetItemLinkResponses, GetItemLinksResponses, GetItemNamespacesErrors, GetItemNamespacesResponses, GetItemsForPersistenceServiceErrors, GetItemsForPersistenceServiceResponses, GetItemsResponses, GetItemState1Errors, GetItemState1Responses, GetLinkableItemTypesByChannelTypeUidErrors, GetLinkableItemTypesByChannelTypeUidResponses, GetLlmToolsResponses, GetLogger1Responses, GetLoggerResponses, GetModuleTypeByIdErrors, GetModuleTypeByIdResponses, GetModuleTypesResponses, GetOAuthTokenErrors, GetOAuthTokenResponses, GetOrphanLinksResponses, GetPersistenceHealthResponses, GetPersistenceServiceConfigurationErrors, GetPersistenceServiceConfigurationResponses, GetPersistenceServicesResponses, GetPersistenceServiceStrategySuggestionsErrors, GetPersistenceServiceStrategySuggestionsResponses, GetProfileTypesResponses, GetRegisteredUiComponentsInNamespaceResponses, GetRoleByNameErrors, GetRoleByNameResponses, GetRolesResponses, GetRootResponses, GetRuleActionsErrors, GetRuleActionsResponses, GetRuleByIdErrors, GetRuleByIdResponses, GetRuleConditionsErrors, GetRuleConditionsResponses, GetRuleConfigurationErrors, GetRuleConfigurationResponses, GetRuleModuleByIdErrors, GetRuleModuleByIdResponses, GetRuleModuleConfigErrors, GetRuleModuleConfigParameterErrors, GetRuleModuleConfigParameterResponses, GetRuleModuleConfigResponses, GetRulesResponses, GetRuleTriggersErrors, GetRuleTriggersResponses, GetScheduleRuleSimulationsErrors, GetScheduleRuleSimulationsResponses, GetSemanticItemErrors, GetSemanticItemResponses, GetSemanticsHealthErrors, GetSemanticsHealthResponses, GetSemanticTagAndSubTagsErrors, GetSemanticTagAndSubTagsResponses, GetSemanticTagsResponses, GetServiceConfigErrors, GetServiceConfigResponses, GetServiceContextResponses, GetServicesByIdErrors, GetServicesByIdResponses, GetServicesResponses, GetSessionsForCurrentUserErrors, GetSessionsForCurrentUserResponses, GetSitemapByNameResponses, GetSitemapDefinitionByNameErrors, GetSitemapDefinitionByNameResponses, GetSitemapDefinitionsResponses, GetSitemapEvents1Errors, GetSitemapEvents1Response, GetSitemapEvents1Responses, GetSitemapEventsErrors, GetSitemapEventsResponse, GetSitemapEventsResponses, GetSitemapsResponses, GetSuggestedAddonsResponses, GetSystemInformationResponses, GetTemplateByIdErrors, GetTemplateByIdResponses, GetTemplatesResponses, GetThingByIdErrors, GetThingByIdResponses, GetThingConfigStatusErrors, GetThingConfigStatusResponses, GetThingFirmwareStatusResponses, GetThingsResponses, GetThingStatusErrors, GetThingStatusResponses, GetThingTypeByIdErrors, GetThingTypeByIdResponses, GetThingTypesResponses, GetTransformationErrors, GetTransformationResponses, GetTransformationServicesResponses, GetTransformationsResponses, GetUiComponentInNamespaceErrors, GetUiComponentInNamespaceResponses, GetUiTilesResponses, GetUoMInformationResponses, GetUserApiTokensErrors, GetUserApiTokensResponses, GetUserByIdErrors, GetUserByIdResponses, GetUserSessionsErrors, GetUserSessionsResponses, GetUsersResponses, GetUuidResponses, GetVoiceInterpreterByUidErrors, GetVoiceInterpreterByUidResponses, GetVoiceInterpretersResponses, GetVoicesResponses, GroupItem, InitNewStateTackerResponses, InstallAddonByIdErrors, InstallAddonByIdResponses, InstallAddonFromUrlErrors, InstallAddonFromUrlResponses, InterpretationRequest, InterpretJsonErrors, InterpretJsonResponses, InterpretTextByDefaultInterpreterErrors, InterpretTextByDefaultInterpreterResponses, InterpretTextErrors, InterpretTextResponses, Item, ItemChannelLink, LinkItemToChannelErrors, LinkItemToChannelResponses, ListConversationsResponses, ListenAndAnswerErrors, ListenAndAnswerResponses, LoggerInfo, Metadata, ParseErrors, ParseResponses, PersistenceServiceConfiguration, PollDataForPageErrors, PollDataForPageResponses, PollDataForSitemapErrors, PollDataForSitemapResponses, PurgeDatabase1Responses, PurgeDatabaseResponses, PutLoggerErrors, PutLoggerResponses, PutPersistenceServiceConfigurationErrors, PutPersistenceServiceConfigurationResponses, PutRoleErrors, PutRoleResponses, PutTransformationErrors, PutTransformationResponses, RegenerateRuleErrors, RegenerateRuleResponses, RemoveAllLinksForObjectResponses, RemoveAllMetadataFromItemErrors, RemoveAllMetadataFromItemResponses, RemoveApiTokenErrors, RemoveApiTokenResponses, RemoveIgnoreFlagOnInboxItemResponses, RemoveItemFromInboxErrors, RemoveItemFromInboxResponses, RemoveItemFromRegistryErrors, RemoveItemFromRegistryResponses, RemoveLoggerResponses, RemoveMemberFromGroupItemErrors, RemoveMemberFromGroupItemResponses, RemoveMetadataFromItemErrors, RemoveMetadataFromItemResponses, RemoveSemanticTagErrors, RemoveSemanticTagResponses, RemoveSitemapFromRegistryErrors, RemoveSitemapFromRegistryResponses, RemoveTagFromItemErrors, RemoveTagFromItemResponses, RemoveThingByIdErrors, RemoveThingByIdResponses, RemoveUiComponentFromNamespaceErrors, RemoveUiComponentFromNamespaceResponses, RevokeUserApiTokenErrors, RevokeUserApiTokenResponses, RevokeUserSessionErrors, RevokeUserSessionResponses, RoleWritable, RootUiComponent, Rule, RunRuleNow1Errors, RunRuleNow1Responses, ScanErrors, ScanResponses, SendItemCommandErrors, SendItemCommandResponses, SetRuleModuleConfigParameterErrors, SetRuleModuleConfigParameterResponses, SitemapDefinition, StartDialogErrors, StartDialogResponses, StopDialogErrors, StopDialogResponses, StoreItemDataInPersistenceServiceErrors, StoreItemDataInPersistenceServiceResponses, StringList, TextToSpeechResponses, Thing, Transformation, UninstallAddonErrors, UninstallAddonResponses, UnlinkItemFromChannelErrors, UnlinkItemFromChannelResponses, UpdateAddonConfigurationErrors, UpdateAddonConfigurationResponses, UpdateItemListForStateUpdatesErrors, UpdateItemListForStateUpdatesResponses, UpdateItemStateErrors, UpdateItemStateResponses, UpdateRuleConfigurationErrors, UpdateRuleConfigurationResponses, UpdateRuleErrors, UpdateRuleResponses, UpdateSemanticTagErrors, UpdateSemanticTagResponses, UpdateServiceConfigErrors, UpdateServiceConfigResponses, UpdateThingConfigErrors, UpdateThingConfigResponses, UpdateThingErrors, UpdateThingFirmwareErrors, UpdateThingFirmwareResponses, UpdateThingResponses, UpdateUiComponentInNamespaceErrors, UpdateUiComponentInNamespaceResponses, UpdateUserRolesErrors, UpdateUserRolesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -663,6 +663,295 @@ export const removeApiToken = <ThrowOnError extends boolean = false>(parameters:
         url: '/auth/apitokens/{name}',
         ...options,
         ...params
+    });
+};
+
+/**
+ * Delete a role that no user has.
+ */
+export const deleteRole = <ThrowOnError extends boolean = false>(parameters: {
+    name: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<DeleteRoleResponses, DeleteRoleErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'name' }] }]);
+    return (options?.client ?? client).delete<DeleteRoleResponses, DeleteRoleErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/roles/{name}',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Get a role.
+ */
+export const getRoleByName = <ThrowOnError extends boolean = false>(parameters: {
+    name: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<GetRoleByNameResponses, GetRoleByNameErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'name' }] }]);
+    return (options?.client ?? client).get<GetRoleByNameResponses, GetRoleByNameErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/roles/{name}',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Create a role, or replace its description and permissions.
+ */
+export const putRole = <ThrowOnError extends boolean = false>(parameters: {
+    name: string;
+    roleWritable?: RoleWritable;
+}, options?: Options<never, ThrowOnError>): RequestResult<PutRoleResponses, PutRoleErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'name' }, { key: 'roleWritable', map: 'body' }] }]);
+    return (options?.client ?? client).put<PutRoleResponses, PutRoleErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/roles/{name}',
+        ...options,
+        ...params,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options?.headers,
+            ...params.headers
+        }
+    });
+};
+
+/**
+ * Get all roles.
+ */
+export const getRoles = <ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>): RequestResult<GetRolesResponses, unknown, ThrowOnError, 'data'> => (options?.client ?? client).get<GetRolesResponses, unknown, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/auth/roles',
+    ...options
+});
+
+/**
+ * Change the password of a user.
+ */
+export const changeUserPassword = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+    changePassword?: ChangePassword;
+}, options?: Options<never, ThrowOnError>): RequestResult<ChangeUserPasswordResponses, ChangeUserPasswordErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }, { key: 'changePassword', map: 'body' }] }]);
+    return (options?.client ?? client).put<ChangeUserPasswordResponses, ChangeUserPasswordErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}/password',
+        ...options,
+        ...params,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options?.headers,
+            ...params.headers
+        }
+    });
+};
+
+/**
+ * Get all registered users.
+ */
+export const getUsers = <ThrowOnError extends boolean = false>(options?: Options<never, ThrowOnError>): RequestResult<GetUsersResponses, unknown, ThrowOnError, 'data'> => (options?.client ?? client).get<GetUsersResponses, unknown, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/auth/users',
+    ...options
+});
+
+/**
+ * Create a new user.
+ */
+export const createUser = <ThrowOnError extends boolean = false>(parameters?: {
+    createUser?: CreateUser;
+}, options?: Options<never, ThrowOnError>): RequestResult<CreateUserResponses, CreateUserErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ key: 'createUser', map: 'body' }] }]);
+    return (options?.client ?? client).post<CreateUserResponses, CreateUserErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users',
+        ...options,
+        ...params,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options?.headers,
+            ...params.headers
+        }
+    });
+};
+
+/**
+ * Delete a user.
+ */
+export const deleteUser = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<DeleteUserResponses, DeleteUserErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }] }]);
+    return (options?.client ?? client).delete<DeleteUserResponses, DeleteUserErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Get a specific user by user ID.
+ */
+export const getUserById = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<GetUserByIdResponses, GetUserByIdErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }] }]);
+    return (options?.client ?? client).get<GetUserByIdResponses, GetUserByIdErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Get all API tokens across all users.
+ */
+export const getAllUserApiTokens = <ThrowOnError extends boolean = false>(parameters?: {
+    user?: string;
+    page?: number;
+    pagelength?: number;
+    orderby?: string;
+    order?: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<GetAllUserApiTokensResponses, unknown, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [
+                { in: 'query', key: 'user' },
+                { in: 'query', key: 'page' },
+                { in: 'query', key: 'pagelength' },
+                { in: 'query', key: 'orderby' },
+                { in: 'query', key: 'order' }
+            ] }]);
+    return (options?.client ?? client).get<GetAllUserApiTokensResponses, unknown, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/apitokens',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Get all sessions across all users.
+ */
+export const getAllUserSessions = <ThrowOnError extends boolean = false>(parameters?: {
+    user?: string;
+    page?: number;
+    pagelength?: number;
+    orderby?: string;
+    order?: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<GetAllUserSessionsResponses, unknown, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [
+                { in: 'query', key: 'user' },
+                { in: 'query', key: 'page' },
+                { in: 'query', key: 'pagelength' },
+                { in: 'query', key: 'orderby' },
+                { in: 'query', key: 'order' }
+            ] }]);
+    return (options?.client ?? client).get<GetAllUserSessionsResponses, unknown, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/sessions',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Get all API tokens for a specific user.
+ */
+export const getUserApiTokens = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<GetUserApiTokensResponses, GetUserApiTokensErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }] }]);
+    return (options?.client ?? client).get<GetUserApiTokensResponses, GetUserApiTokensErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}/apitokens',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Get all sessions for a specific user.
+ */
+export const getUserSessions = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<GetUserSessionsResponses, GetUserSessionsErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }] }]);
+    return (options?.client ?? client).get<GetUserSessionsResponses, GetUserSessionsErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}/sessions',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Revoke a specific API token for a user.
+ */
+export const revokeUserApiToken = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+    tokenName: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<RevokeUserApiTokenResponses, RevokeUserApiTokenErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }, { in: 'path', key: 'tokenName' }] }]);
+    return (options?.client ?? client).delete<RevokeUserApiTokenResponses, RevokeUserApiTokenErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}/apitokens/{tokenName}',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Revoke a specific session for a user.
+ */
+export const revokeUserSession = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+    sessionId: string;
+}, options?: Options<never, ThrowOnError>): RequestResult<RevokeUserSessionResponses, RevokeUserSessionErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }, { in: 'path', key: 'sessionId' }] }]);
+    return (options?.client ?? client).delete<RevokeUserSessionResponses, RevokeUserSessionErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}/sessions/{sessionId}',
+        ...options,
+        ...params
+    });
+};
+
+/**
+ * Update the roles of a user (replaces all existing roles).
+ */
+export const updateUserRoles = <ThrowOnError extends boolean = false>(parameters: {
+    userId: string;
+    body?: Array<string>;
+}, options?: Options<never, ThrowOnError>): RequestResult<UpdateUserRolesResponses, UpdateUserRolesErrors, ThrowOnError, 'data'> => {
+    const params = buildClientParams([parameters], [{ args: [{ in: 'path', key: 'userId' }, { key: 'body', map: 'body' }] }]);
+    return (options?.client ?? client).put<UpdateUserRolesResponses, UpdateUserRolesErrors, ThrowOnError, 'data'>({
+        responseStyle: 'data',
+        security: [{ scheme: 'bearer', type: 'http' }],
+        url: '/auth/users/{userId}/roles',
+        ...options,
+        ...params,
+        headers: {
+            'Content-Type': 'application/json',
+            ...options?.headers,
+            ...params.headers
+        }
     });
 };
 

@@ -1305,6 +1305,48 @@ export type IconSet = {
     formats: Array<'PNG' | 'SVG'>;
 };
 
+export type Permission = {
+    resourceType: 'ITEM' | 'PAGE' | 'SITEMAP';
+    /**
+     * * for all, id:<name>, and for items also group:<name>, tag:<name> or location:<name>
+     */
+    selector: string;
+    action: string;
+};
+
+export type Role = {
+    name: string;
+    description: string;
+    permissions: Array<Permission>;
+    readonly editable: boolean;
+};
+
+export type ChangePassword = {
+    newPassword: string;
+};
+
+export type CreateUser = {
+    name: string;
+    password: string;
+    roles: Array<string>;
+};
+
+export type AdminUserApiToken = {
+    user: string;
+    name: string;
+    createdTime: string;
+    scope: string;
+};
+
+export type AdminUserSession = {
+    user: string;
+    sessionId: string;
+    createdTime: string;
+    lastRefreshTime: string;
+    clientId: string;
+    scope: string;
+};
+
 export type ServerAliveEventWritable = {
     sitemapName?: string;
     pageId?: string;
@@ -1318,6 +1360,12 @@ export type SitemapChangedEventWritable = {
 export type SitemapEventWritable = (SitemapWidgetEvent | SitemapChangedEventWritable | ServerAliveEventWritable) & {
     sitemapName: string;
     pageId: string;
+};
+
+export type RoleWritable = {
+    name: string;
+    description: string;
+    permissions: Array<Permission>;
 };
 
 export type GetModuleTypesData = {
@@ -2355,6 +2403,450 @@ export type RemoveApiTokenResponses = {
      */
     200: unknown;
 };
+
+export type DeleteRoleData = {
+    body?: never;
+    path: {
+        name: string;
+    };
+    query?: never;
+    url: '/auth/roles/{name}';
+};
+
+export type DeleteRoleErrors = {
+    /**
+     * Role not found
+     */
+    404: unknown;
+    /**
+     * Role is not editable
+     */
+    405: unknown;
+    /**
+     * Role is assigned to users
+     */
+    409: unknown;
+};
+
+export type DeleteRoleResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetRoleByNameData = {
+    body?: never;
+    path: {
+        name: string;
+    };
+    query?: never;
+    url: '/auth/roles/{name}';
+};
+
+export type GetRoleByNameErrors = {
+    /**
+     * Role not found
+     */
+    404: unknown;
+};
+
+export type GetRoleByNameResponses = {
+    /**
+     * OK
+     */
+    200: Role;
+};
+
+export type GetRoleByNameResponse = GetRoleByNameResponses[keyof GetRoleByNameResponses];
+
+export type PutRoleData = {
+    body?: RoleWritable;
+    path: {
+        name: string;
+    };
+    query?: never;
+    url: '/auth/roles/{name}';
+};
+
+export type PutRoleErrors = {
+    /**
+     * Invalid name or permission
+     */
+    400: unknown;
+    /**
+     * Role is not editable
+     */
+    405: unknown;
+};
+
+export type PutRoleResponses = {
+    /**
+     * Role updated
+     */
+    200: Role;
+    /**
+     * Role created
+     */
+    201: Role;
+};
+
+export type PutRoleResponse = PutRoleResponses[keyof PutRoleResponses];
+
+export type GetRolesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/roles';
+};
+
+export type GetRolesResponses = {
+    /**
+     * OK
+     */
+    200: Array<Role>;
+};
+
+export type GetRolesResponse = GetRolesResponses[keyof GetRolesResponses];
+
+export type ChangeUserPasswordData = {
+    body?: ChangePassword;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}/password';
+};
+
+export type ChangeUserPasswordErrors = {
+    /**
+     * Missing required fields
+     */
+    400: unknown;
+    /**
+     * User not found
+     */
+    404: unknown;
+};
+
+export type ChangeUserPasswordResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetUsersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/users';
+};
+
+export type GetUsersResponses = {
+    /**
+     * OK
+     */
+    200: Array<User>;
+};
+
+export type GetUsersResponse = GetUsersResponses[keyof GetUsersResponses];
+
+export type CreateUserData = {
+    body?: CreateUser;
+    path?: never;
+    query?: never;
+    url: '/auth/users';
+};
+
+export type CreateUserErrors = {
+    /**
+     * Missing or invalid fields
+     */
+    400: unknown;
+    /**
+     * User already exists
+     */
+    409: unknown;
+};
+
+export type CreateUserResponses = {
+    /**
+     * User created
+     */
+    201: User;
+};
+
+export type CreateUserResponse = CreateUserResponses[keyof CreateUserResponses];
+
+export type DeleteUserData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}';
+};
+
+export type DeleteUserErrors = {
+    /**
+     * Cannot delete own account
+     */
+    400: unknown;
+    /**
+     * User not found
+     */
+    404: unknown;
+    /**
+     * The user is the last administrator
+     */
+    409: unknown;
+};
+
+export type DeleteUserResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetUserByIdData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}';
+};
+
+export type GetUserByIdErrors = {
+    /**
+     * User not found
+     */
+    404: unknown;
+};
+
+export type GetUserByIdResponses = {
+    /**
+     * OK
+     */
+    200: User;
+};
+
+export type GetUserByIdResponse = GetUserByIdResponses[keyof GetUserByIdResponses];
+
+export type GetAllUserApiTokensData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Filter by username.
+         */
+        user?: string;
+        /**
+         * Page number of data to return. This parameter will enable paging.
+         */
+        page?: number;
+        /**
+         * The length of each page.
+         */
+        pagelength?: number;
+        /**
+         * Order by field: user, name, createdTime.
+         */
+        orderby?: string;
+        /**
+         * Sort direction: asc or desc.
+         */
+        order?: string;
+    };
+    url: '/auth/users/apitokens';
+};
+
+export type GetAllUserApiTokensResponses = {
+    /**
+     * OK
+     */
+    200: Array<AdminUserApiToken>;
+};
+
+export type GetAllUserApiTokensResponse = GetAllUserApiTokensResponses[keyof GetAllUserApiTokensResponses];
+
+export type GetAllUserSessionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Filter by username.
+         */
+        user?: string;
+        /**
+         * Page number of data to return. This parameter will enable paging.
+         */
+        page?: number;
+        /**
+         * The length of each page.
+         */
+        pagelength?: number;
+        /**
+         * Order by field: user, createdTime, lastRefreshTime.
+         */
+        orderby?: string;
+        /**
+         * Sort direction: asc or desc.
+         */
+        order?: string;
+    };
+    url: '/auth/users/sessions';
+};
+
+export type GetAllUserSessionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<AdminUserSession>;
+};
+
+export type GetAllUserSessionsResponse = GetAllUserSessionsResponses[keyof GetAllUserSessionsResponses];
+
+export type GetUserApiTokensData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}/apitokens';
+};
+
+export type GetUserApiTokensErrors = {
+    /**
+     * User authentication is not managed by openHAB
+     */
+    400: unknown;
+    /**
+     * User not found
+     */
+    404: unknown;
+};
+
+export type GetUserApiTokensResponses = {
+    /**
+     * OK
+     */
+    200: Array<UserApiToken>;
+};
+
+export type GetUserApiTokensResponse = GetUserApiTokensResponses[keyof GetUserApiTokensResponses];
+
+export type GetUserSessionsData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}/sessions';
+};
+
+export type GetUserSessionsErrors = {
+    /**
+     * User authentication is not managed by openHAB
+     */
+    400: unknown;
+    /**
+     * User not found
+     */
+    404: unknown;
+};
+
+export type GetUserSessionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<UserSession>;
+};
+
+export type GetUserSessionsResponse = GetUserSessionsResponses[keyof GetUserSessionsResponses];
+
+export type RevokeUserApiTokenData = {
+    body?: never;
+    path: {
+        userId: string;
+        tokenName: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}/apitokens/{tokenName}';
+};
+
+export type RevokeUserApiTokenErrors = {
+    /**
+     * User or API token not found
+     */
+    404: unknown;
+};
+
+export type RevokeUserApiTokenResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type RevokeUserSessionData = {
+    body?: never;
+    path: {
+        userId: string;
+        sessionId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}/sessions/{sessionId}';
+};
+
+export type RevokeUserSessionErrors = {
+    /**
+     * User or session not found
+     */
+    404: unknown;
+};
+
+export type RevokeUserSessionResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type UpdateUserRolesData = {
+    body?: Array<string>;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/auth/users/{userId}/roles';
+};
+
+export type UpdateUserRolesErrors = {
+    /**
+     * Invalid roles
+     */
+    400: unknown;
+    /**
+     * User not found
+     */
+    404: unknown;
+    /**
+     * The user is the last administrator
+     */
+    409: unknown;
+};
+
+export type UpdateUserRolesResponses = {
+    /**
+     * OK
+     */
+    200: User;
+};
+
+export type UpdateUserRolesResponse = UpdateUserRolesResponses[keyof UpdateUserRolesResponses];
 
 export type GetAddonsData = {
     body?: never;

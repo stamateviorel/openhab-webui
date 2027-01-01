@@ -39,6 +39,10 @@ const InboxListPage = () => import('@/pages/settings/things/inbox/inbox-list.vue
 const TransformationsListPage = () => import('@/pages/settings/transformations/transformations-list.vue')
 const TransformationsEditPage = () => import('@/pages/settings/transformations/transformation-edit.vue')
 
+const UsersListPage = () => import('@/pages/settings/users/users-list.vue')
+const UserEditPage = () => import('@/pages/settings/users/user-edit.vue')
+const RoleEditPage = () => import('@/pages/settings/users/role-edit.vue')
+
 const PersistenceSettingsPage = () => import('@/pages/settings/persistence/persistence-settings.vue')
 const PersistenceEditPage = () => import('@/pages/settings/persistence/persistence-edit.vue')
 
@@ -333,6 +337,37 @@ export default [
             path: ':transformationId',
             beforeLeave: checkDirtyBeforeLeave,
             async: loadAsync(TransformationsEditPage, ({ to }) => (to.params.transformationId === 'add' ? { createMode: true } : {}))
+          }
+        ]
+      },
+      {
+        path: 'users/',
+        beforeEnter: [enforceAdminForRoute],
+        async: loadAsync(UsersListPage),
+        routes: [
+          {
+            path: 'add-user',
+            beforeEnter: [enforceAdminForRoute],
+            beforeLeave: [checkDirtyBeforeLeave],
+            async: loadAsync(UserEditPage, { createMode: true })
+          },
+          {
+            path: 'user/:userId',
+            beforeEnter: [enforceAdminForRoute],
+            beforeLeave: [checkDirtyBeforeLeave],
+            async: loadAsync(UserEditPage)
+          },
+          {
+            path: 'add-role',
+            beforeEnter: [enforceAdminForRoute],
+            beforeLeave: [checkDirtyBeforeLeave],
+            async: loadAsync(RoleEditPage, { createMode: true })
+          },
+          {
+            path: 'role/:roleName',
+            beforeEnter: [enforceAdminForRoute],
+            beforeLeave: [checkDirtyBeforeLeave],
+            async: loadAsync(RoleEditPage)
           }
         ]
       },

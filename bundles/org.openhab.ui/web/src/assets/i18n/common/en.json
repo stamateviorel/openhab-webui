@@ -82,6 +82,8 @@
   "settings.transformations.footer": "Make raw data human-readable",
   "settings.persistence.title": "Persistence",
   "settings.persistence.footer": "How to keep data for future use",
+  "settings.users.title": "Users & Roles",
+  "settings.users.footer": "Manage who can see and control what",
   "settings.pages.title": "Pages",
   "settings.pages.footer": "Design displays for user interaction",
   "settings.sitemaps.title": "Sitemaps",
