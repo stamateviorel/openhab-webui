@@ -1,5 +1,5 @@
 <template>
-  <f7-page class="user-detail-page" @page:beforein="loadUserData">
+  <f7-page class="user-detail-page" @page:afterin="loadUserData">
     <f7-navbar no-shadow no-hairline class="user-detail-navbar">
       <oh-nav-content :title="t('users.title')" back-link="Users" back-link-url="/security/users/" :f7router />
       <f7-subnavbar sliding class="user-detail-header">
@@ -29,12 +29,16 @@
           <f7-col>
             <f7-block-title>{{ t('users.roles') }}</f7-block-title>
             <f7-list no-hairlines-md>
-              <f7-list-item checkbox :title="t('users.roleUser')" :checked="true" :disabled="true" />
+              <f7-list-item
+                checkbox
+                :title="t('users.roleUser')"
+                :checked="editRoles.includes('user')"
+                @change="toggleRole('user', $event)" />
               <f7-list-item
                 checkbox
                 :title="t('users.roleAdmin')"
                 :checked="editRoles.includes('administrator')"
-                @change="toggleRole($event)" />
+                @change="toggleRole('administrator', $event)" />
             </f7-list>
             <f7-list>
               <f7-list-button color="blue" @click="saveRoles">
@@ -214,9 +218,11 @@
 import { reactive, ref } from 'vue'
 import type { Router } from 'framework7'
 import { f7 } from 'framework7-vue'
+import escape from 'lodash/escape'
 import { useI18n } from 'vue-i18n'
 import { loadLocaleMessages } from '@/js/i18n'
 import { client } from '@/api/client.gen'
+import { getErrorReason } from '@/pages/security/error-reason'
 import { showToast, showConfirmDialog } from '@/js/dialog-promises'
 import { useRuntimeStore } from '@/js/stores/useRuntimeStore'
 
@@ -295,18 +301,23 @@ async function loadUserData() {
   }
 }
 
-function toggleRole(event: Event) {
+function toggleRole(role: string, event: Event) {
   const checked = (event.target as HTMLInputElement).checked
   if (checked) {
-    if (!editRoles.value.includes('administrator')) {
-      editRoles.value.push('administrator')
+    if (!editRoles.value.includes(role)) {
+      editRoles.value.push(role)
     }
   } else {
-    editRoles.value = editRoles.value.filter((r) => r !== 'administrator')
+    editRoles.value = editRoles.value.filter((r) => r !== role)
   }
 }
 
 async function saveRoles() {
+  if (editRoles.value.length === 0) {
+    showToast(t('users.validation.roleRequired'))
+    return
+  }
+
   try {
     await client.put({
       url: '/auth/users/{userId}/roles',
@@ -315,8 +326,8 @@ async function saveRoles() {
     })
     if (user.value) user.value.roles = [...editRoles.value]
     showToast(t('users.roles.success'))
-  } catch {
-    showToast(t('users.error.generic'))
+  } catch (error) {
+    showToast(await getErrorReason(error))
   }
 }
 
@@ -339,8 +350,8 @@ async function changePassword() {
     showToast(t('users.password.success'))
     passwordForm.newPassword = ''
     passwordForm.confirmPassword = ''
-  } catch {
-    showToast(t('users.error.generic'))
+  } catch (error) {
+    showToast(await getErrorReason(error))
   }
 }
 
@@ -396,7 +407,7 @@ function revokeToken(ev: Event, token: UserTokenDTO) {
 }
 
 async function deleteUser() {
-  const confirmed = await showConfirmDialog(t('users.delete.confirm', { name: props.userId }), t('users.deleteUser'))
+  const confirmed = await showConfirmDialog(t('users.delete.confirm', { name: escape(props.userId) }), t('users.deleteUser'))
   if (!confirmed) return
 
   try {
@@ -406,10 +417,8 @@ async function deleteUser() {
     })
     showToast(t('users.delete.success'))
     props.f7router.navigate('/security/users/', { reloadCurrent: true, clearPreviousHistory: false })
-  } catch (error: any) {
-    const message =
-      error?.response?.status === 400 ? error?.response?.data?.error?.message || t('users.error.generic') : t('users.error.generic')
-    showToast(message)
+  } catch (error) {
+    showToast(await getErrorReason(error))
   }
 }
 </script>

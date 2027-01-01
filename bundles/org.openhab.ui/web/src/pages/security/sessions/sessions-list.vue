@@ -1,5 +1,5 @@
 <template>
-  <f7-page class="sessions-list-page" @page:beforein="loadSessions">
+  <f7-page class="sessions-list-page" @page:afterin="loadSessions">
     <f7-navbar>
       <oh-nav-content
         :title="t('sessions.title')"
@@ -239,12 +239,12 @@ async function loadMore() {
     const query: Record<string, string | number> = {
       orderby: 'lastRefreshTime',
       order: 'desc',
+      page: Math.floor(sessions.value.length / PAGE_SIZE),
       pagelength: PAGE_SIZE
     }
     if (filterUser.value.trim()) {
       query.user = filterUser.value.trim()
     }
-    // TODO: offset-based pagination when API supports it
 
     const response = await client.get({ url: '/auth/users/sessions', query })
     const data = (response.data as AdminSessionDTO[]) || []

@@ -1,5 +1,5 @@
 <template>
-  <f7-page class="tokens-list-page" @page:beforein="loadTokens">
+  <f7-page class="tokens-list-page" @page:afterin="loadTokens">
     <f7-navbar>
       <oh-nav-content
         :title="t('tokens.title')"
@@ -236,6 +236,7 @@ async function loadMore() {
     const query: Record<string, string | number> = {
       orderby: 'createdTime',
       order: 'desc',
+      page: Math.floor(tokens.value.length / PAGE_SIZE),
       pagelength: PAGE_SIZE
     }
     if (filterUser.value.trim()) {

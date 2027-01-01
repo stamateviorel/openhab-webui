@@ -76,6 +76,7 @@ import type { Router } from 'framework7'
 import { useI18n } from 'vue-i18n'
 import { loadLocaleMessages } from '@/js/i18n'
 import { client } from '@/api/client.gen'
+import { getErrorReason } from '@/pages/security/error-reason'
 import { showToast } from '@/js/dialog-promises'
 
 // --- Defines ---
@@ -181,13 +182,9 @@ async function createUser() {
       }
     })
     showToast(t('users.create.success'))
-    props.f7router.navigate(`/security/users/${form.name.trim()}`, { reloadCurrent: false })
-  } catch (error: any) {
-    if (error?.response?.status === 409) {
-      showToast(t('users.error.conflict'))
-    } else {
-      showToast(t('users.error.generic'))
-    }
+    props.f7router.navigate(`/security/users/${encodeURIComponent(form.name.trim())}`, { reloadCurrent: false })
+  } catch (error) {
+    showToast(await getErrorReason(error))
   }
 }
 </script>
