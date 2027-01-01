@@ -11,21 +11,32 @@ const POLL_INTERVAL_MS = 2000
  *
  * @param onJobFinished called when a job that was running while this composable was in use has finished
  * @param onRestarted called when openHAB is available again after it was restarted to restore a backup
+ * @param onAuthorized called when the user has allowed the access to a destination
  */
-export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolean) => void, onRestarted: () => void) {
+export function useBackups(
+  onJobFinished: (job: api.BackupJob, isRestore: boolean) => void,
+  onRestarted: () => void,
+  onAuthorized: () => void = () => {}
+) {
   const backups = ref<api.Backup[]>([])
   const folder = ref<string>('')
+  const totalSpace = ref<number>(0)
+  const usableSpace = ref<number>(0)
   const job = ref<api.BackupJob | null>(null)
+  const destinations = ref<api.BackupDestination[]>([])
+  const nextAutomaticBackup = ref<string | null>(null)
   const restore = ref<api.BackupRestore | null>(null)
   const restoreSupported = ref<boolean>(false)
   const restartSupported = ref<boolean>(false)
   const preparingRestore = ref<boolean>(false)
   const restarting = ref<boolean>(false)
   const running = computed<boolean>(() => job.value?.state === 'RUNNING')
+  const uploadingToDestination = computed<boolean>(() => destinations.value.some((destination) => destination.uploading))
 
   let pollTimer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
   let stopped = false
+  let authorizing: { id: string; expires: number } | null = null
 
   onBeforeUnmount(() => {
     disposed = true
@@ -58,7 +69,11 @@ export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolea
     const wasRunning = running.value
     backups.value = data?.backups ?? []
     folder.value = data?.folder ?? ''
+    totalSpace.value = data?.totalSpace ?? 0
+    usableSpace.value = data?.usableSpace ?? 0
     job.value = data?.job ?? null
+    destinations.value = data?.destinations ?? []
+    nextAutomaticBackup.value = data?.nextAutomaticBackup ?? null
     restore.value = data?.restore ?? null
     restoreSupported.value = data?.restoreSupported ?? false
     restartSupported.value = data?.restartSupported ?? false
@@ -80,6 +95,16 @@ export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolea
         schedulePoll()
       }
       onJobFinished(job.value, restorePrepared)
+    }
+
+    if (authorizing && destinations.value.find((destination) => destination.id === authorizing?.id)?.state === 'READY') {
+      authorizing = null
+      onAuthorized()
+    } else if (authorizing && Date.now() > authorizing.expires) {
+      authorizing = null
+    }
+    if (!running.value && !restarting.value && (uploadingToDestination.value || authorizing)) {
+      schedulePoll()
     }
   }
 
@@ -127,6 +152,19 @@ export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolea
     await load()
   }
 
+  async function copy(name: string, destination: string) {
+    await api.copyBackupToDestination({ name, destination })
+    await load()
+  }
+
+  /** Returns the code that the user has to enter, and waits until that has been done. */
+  async function authorize(destination: string) {
+    const authorization = (await api.authorizeBackupDestination({ id: destination }))!
+    authorizing = { id: destination, expires: new Date(authorization.expires).getTime() }
+    schedulePoll()
+    return authorization
+  }
+
   async function remove(name: string) {
     await api.deleteBackup({ name })
     await load()
@@ -135,7 +173,11 @@ export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolea
   return {
     backups,
     folder,
+    totalSpace,
+    usableSpace,
     job,
+    destinations,
+    nextAutomaticBackup,
     running,
     restore,
     restoreSupported,
@@ -145,6 +187,8 @@ export function useBackups(onJobFinished: (job: api.BackupJob, isRestore: boolea
     load,
     create,
     remove,
+    copy,
+    authorize,
     prepareRestore,
     cancelRestore,
     upload

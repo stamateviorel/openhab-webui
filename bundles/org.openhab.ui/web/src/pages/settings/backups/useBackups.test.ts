@@ -11,7 +11,9 @@ vi.mock('@/api', () => ({
   createBackup: vi.fn(),
   deleteBackup: vi.fn(),
   restoreBackup: vi.fn(),
-  cancelBackupRestore: vi.fn()
+  cancelBackupRestore: vi.fn(),
+  copyBackupToDestination: vi.fn(),
+  authorizeBackupDestination: vi.fn()
 }))
 vi.mock('./uploadBackup', () => ({ uploadBackup: vi.fn() }))
 
@@ -25,6 +27,7 @@ const respondWith = (...responses: object[]) => {
 describe('useBackups', () => {
   const onJobFinished = vi.fn()
   const onRestarted = vi.fn()
+  const onAuthorized = vi.fn()
   let app: App
   let composable: ReturnType<typeof useBackups>
 
@@ -32,9 +35,10 @@ describe('useBackups', () => {
     vi.useFakeTimers()
     onJobFinished.mockReset()
     onRestarted.mockReset()
+    onAuthorized.mockReset()
     app = createApp({
       setup() {
-        composable = useBackups(onJobFinished, onRestarted)
+        composable = useBackups(onJobFinished, onRestarted, onAuthorized)
         return () => null
       }
     })
@@ -46,14 +50,63 @@ describe('useBackups', () => {
     vi.useRealTimers()
   })
 
+  it('follows a copy until it is complete', async () => {
+    respondWith(
+      { destinations: [{ id: 'smb', state: 'READY', uploading: backup.name }] },
+      { destinations: [{ id: 'smb', state: 'READY', lastBackup: backup.name }] }
+    )
+
+    await composable.copy(backup.name, 'smb')
+    await vi.advanceTimersByTimeAsync(10000)
+
+    expect(api.copyBackupToDestination).toHaveBeenCalledWith({ name: backup.name, destination: 'smb' })
+    expect(composable.destinations.value[0]?.lastBackup).toBe(backup.name)
+    expect(api.getBackups).toHaveBeenCalledTimes(2)
+  })
+
+  it('reports when the user has allowed the access', async () => {
+    vi.mocked(api.authorizeBackupDestination).mockResolvedValueOnce({
+      url: 'https://example.org',
+      code: 'ABC',
+      expires: new Date(Date.now() + 60000).toISOString()
+    } as never)
+    respondWith({ destinations: [{ id: 'cloud', state: 'AUTHORIZATION_REQUIRED' }] }, { destinations: [{ id: 'cloud', state: 'READY' }] })
+
+    expect((await composable.authorize('cloud')).code).toBe('ABC')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(onAuthorized).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(10000)
+
+    expect(onAuthorized).toHaveBeenCalledOnce()
+    expect(api.getBackups).toHaveBeenCalledTimes(2)
+  })
+
+  it('stops waiting for the user when the code has expired', async () => {
+    vi.mocked(api.authorizeBackupDestination).mockResolvedValueOnce({ expires: new Date(Date.now() + 3000).toISOString() } as never)
+    const waiting = { destinations: [{ id: 'cloud', state: 'AUTHORIZATION_REQUIRED' }] }
+    respondWith(waiting, waiting, waiting)
+
+    await composable.authorize('cloud')
+    await vi.advanceTimersByTimeAsync(20000)
+
+    expect(onAuthorized).not.toHaveBeenCalled()
+    expect(api.getBackups).toHaveBeenCalledTimes(2)
+  })
+
   it('does not report or poll a job that finished before', async () => {
-    respondWith({ folder: '/backups', backups: [backup], job: { state: 'COMPLETED', name: backup.name } })
+    respondWith({
+      folder: '/backups',
+      backups: [backup],
+      job: { state: 'COMPLETED', name: backup.name },
+      nextAutomaticBackup: '2026-12-27T02:00:00Z'
+    })
 
     await composable.load()
     await vi.advanceTimersByTimeAsync(10000)
 
     expect(composable.backups.value).toEqual([backup])
     expect(composable.folder.value).toBe('/backups')
+    expect(composable.nextAutomaticBackup.value).toBe('2026-12-27T02:00:00Z')
     expect(onJobFinished).not.toHaveBeenCalled()
     expect(api.getBackups).toHaveBeenCalledTimes(1)
   })

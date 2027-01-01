@@ -2060,6 +2060,35 @@
           }
         ]
       },
+      "delete": {
+        "tags": ["backups"],
+        "summary": "Deletes a backup.",
+        "operationId": "deleteBackup",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "backup name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Backup not found"
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      },
       "put": {
         "tags": ["backups"],
         "summary": "Adds a backup from a file.",
@@ -2095,35 +2124,6 @@
           },
           "409": {
             "description": "A backup with that name already exists"
-          }
-        },
-        "security": [
-          {
-            "oauth2": ["admin"]
-          }
-        ]
-      },
-      "delete": {
-        "tags": ["backups"],
-        "summary": "Deletes a backup.",
-        "operationId": "deleteBackup",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "description": "backup name",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "404": {
-            "description": "Backup not found"
           }
         },
         "security": [
@@ -8301,6 +8301,93 @@
           }
         }
       }
+    },
+    "/backups/{name}/upload": {
+      "post": {
+        "tags": ["backups"],
+        "summary": "Starts copying a backup to a destination.",
+        "operationId": "copyBackupToDestination",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "backup name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "description": "destination ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted, the backup is copied in the background."
+          },
+          "404": {
+            "description": "Backup or destination not found"
+          },
+          "409": {
+            "description": "The destination is not ready or another upload to it is running."
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
+    },
+    "/backups/destinations/{id}/authorization": {
+      "post": {
+        "tags": ["backups"],
+        "summary": "Starts allowing the access to a destination, which the user has to confirm on the returned page.",
+        "operationId": "authorizeBackupDestination",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "destination ID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDestinationAuthorization"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Destination not found"
+          },
+          "409": {
+            "description": "The destination is not configured or does not need an authorization."
+          },
+          "502": {
+            "description": "The provider of the destination refused the request."
+          }
+        },
+        "security": [
+          {
+            "oauth2": ["admin"]
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -9112,6 +9199,9 @@
           },
           "version": {
             "type": "string"
+          },
+          "automatic": {
+            "type": "boolean"
           }
         }
       },
@@ -9157,6 +9247,14 @@
           "folder": {
             "type": "string"
           },
+          "totalSpace": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "usableSpace": {
+            "type": "integer",
+            "format": "int64"
+          },
           "backups": {
             "type": "array",
             "items": {
@@ -9166,6 +9264,10 @@
           "job": {
             "$ref": "#/components/schemas/BackupJob"
           },
+          "nextAutomaticBackup": {
+            "type": "string",
+            "format": "date-time"
+          },
           "restoreSupported": {
             "type": "boolean"
           },
@@ -9174,6 +9276,12 @@
           },
           "restore": {
             "$ref": "#/components/schemas/BackupRestore"
+          },
+          "destinations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BackupDestination"
+            }
           }
         }
       },
@@ -12156,6 +12264,56 @@
               "type": "string",
               "enum": ["PNG", "SVG"]
             }
+          }
+        }
+      },
+      "BackupDestination": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "configurationPID": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["NOT_CONFIGURED", "AUTHORIZATION_REQUIRED", "READY"]
+          },
+          "uploading": {
+            "type": "string"
+          },
+          "lastBackup": {
+            "type": "string"
+          },
+          "lastUpload": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "error": {
+            "type": "string"
+          },
+          "nextAutomaticBackup": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BackupDestinationAuthorization": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

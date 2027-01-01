@@ -283,6 +283,7 @@ export type Backup = {
     created: string;
     size: number;
     version: string;
+    automatic: boolean;
 };
 
 export type BackupJob = {
@@ -300,11 +301,15 @@ export type BackupRestore = {
 
 export type Backups = {
     folder: string;
+    totalSpace: number;
+    usableSpace: number;
     backups: Array<Backup>;
     job: BackupJob;
+    nextAutomaticBackup: string;
     restoreSupported: boolean;
     restartSupported: boolean;
     restore: BackupRestore;
+    destinations: Array<BackupDestination>;
 };
 
 export type ChannelType = {
@@ -1336,6 +1341,24 @@ export type IconSet = {
     label: string;
     description: string;
     formats: Array<'PNG' | 'SVG'>;
+};
+
+export type BackupDestination = {
+    id: string;
+    label: string;
+    configurationPID: string;
+    state: 'NOT_CONFIGURED' | 'AUTHORIZATION_REQUIRED' | 'READY';
+    uploading: string;
+    lastBackup: string;
+    lastUpload: string;
+    error: string;
+    nextAutomaticBackup: string;
+};
+
+export type BackupDestinationAuthorization = {
+    url: string;
+    code: string;
+    expires: string;
 };
 
 export type ServerAliveEventWritable = {
@@ -7140,3 +7163,74 @@ export type GetIconSetsResponses = {
 };
 
 export type GetIconSetsResponse = GetIconSetsResponses[keyof GetIconSetsResponses];
+
+export type CopyBackupToDestinationData = {
+    body?: never;
+    path: {
+        /**
+         * backup name
+         */
+        name: string;
+    };
+    query: {
+        /**
+         * destination ID
+         */
+        destination: string;
+    };
+    url: '/backups/{name}/upload';
+};
+
+export type CopyBackupToDestinationErrors = {
+    /**
+     * Backup or destination not found
+     */
+    404: unknown;
+    /**
+     * The destination is not ready or another upload to it is running.
+     */
+    409: unknown;
+};
+
+export type CopyBackupToDestinationResponses = {
+    /**
+     * Accepted, the backup is copied in the background.
+     */
+    202: unknown;
+};
+
+export type AuthorizeBackupDestinationData = {
+    body?: never;
+    path: {
+        /**
+         * destination ID
+         */
+        id: string;
+    };
+    query?: never;
+    url: '/backups/destinations/{id}/authorization';
+};
+
+export type AuthorizeBackupDestinationErrors = {
+    /**
+     * Destination not found
+     */
+    404: unknown;
+    /**
+     * The destination is not configured or does not need an authorization.
+     */
+    409: unknown;
+    /**
+     * The provider of the destination refused the request.
+     */
+    502: unknown;
+};
+
+export type AuthorizeBackupDestinationResponses = {
+    /**
+     * OK
+     */
+    200: BackupDestinationAuthorization;
+};
+
+export type AuthorizeBackupDestinationResponse = AuthorizeBackupDestinationResponses[keyof AuthorizeBackupDestinationResponses];

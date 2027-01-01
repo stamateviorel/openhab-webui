@@ -54,6 +54,41 @@
           </div>
         </f7-block>
 
+        <f7-list media-list>
+          <f7-list-item
+            media-item
+            link="/settings/services/org.openhab.backup"
+            title="Automatic Backups"
+            :after="nextBackups.length ? 'On' : 'Off'"
+            :footer="nextBackups.length ? '' : 'Choose how often and where backups are stored.'">
+            <template v-if="nextBackups.length" #footer>
+              <div v-for="{ place, time } in nextBackups" :key="place">{{ place }}: next on {{ dayjs(time).format('LLL') }}</div>
+            </template>
+          </f7-list-item>
+        </f7-list>
+
+        <group-box title="Copies in Other Places">
+          <f7-list v-if="destinations.length" media-list>
+            <f7-list-item
+              v-for="destination in destinations"
+              :key="destination.id"
+              media-item
+              :link="destination.state === 'AUTHORIZATION_REQUIRED' ? '#' : `/settings/services/${destination.configurationPID}`"
+              :title="destination.label"
+              :after="destination.uploading ? 'Copying...' : stateLabels[destination.state!]"
+              :footer="describeDestination(destination)"
+              @click="destination.state === 'AUTHORIZATION_REQUIRED' && authorizeDestination(destination)">
+              <template v-if="destination.error" #text>
+                <span class="text-color-red">{{ destination.error }}</span>
+              </template>
+            </f7-list-item>
+          </f7-list>
+          <f7-block v-else>
+            Backups are only stored on the openHAB server. Install an
+            <f7-link href="/addons/misc/">add-on</f7-link> to copy them to a network share, an FTP server, Google Drive or OneDrive.
+          </f7-block>
+        </group-box>
+
         <group-box title="Available Backups">
           <f7-list v-if="backups.length" media-list>
             <f7-list-item
@@ -61,7 +96,11 @@
               :key="backup.name"
               media-item
               :title="dayjs(backup.created).format('LLL')"
-              :subtitle="[backup.version && `openHAB ${backup.version}`, formatSize(backup.size)].filter(Boolean).join(' · ')"
+              :subtitle="
+                [backup.version && `openHAB ${backup.version}`, formatSize(backup.size), backup.automatic && 'automatic']
+                  .filter(Boolean)
+                  .join(' · ')
+              "
               :footer="backup.name">
               <template #after>
                 <f7-preloader v-if="downloading === backup.name" />
@@ -71,6 +110,11 @@
                   tooltip="Download"
                   :class="{ disabled: downloading !== null }"
                   @click="downloadBackup(backup.name)" />
+                <f7-link
+                  v-if="readyDestinations.length"
+                  icon-f7="square_arrow_up_on_square"
+                  tooltip="Copy to another place"
+                  @click="selectDestination(backup.name!)" />
                 <f7-link
                   v-if="restoreSupported"
                   icon-f7="arrow_counterclockwise"
@@ -83,9 +127,21 @@
           </f7-list>
           <f7-block v-else>There are no backups yet.</f7-block>
         </group-box>
+        <group-box v-if="totalSpace" title="Disk Space">
+          <f7-block class="padding-vertical">
+            <f7-progressbar :color="lowSpace ? 'red' : 'theme-alt'" :progress="usedPercentage" />
+            <div class="margin-top-half">
+              {{ formatSize(usableSpace) }} of {{ formatSize(totalSpace) }} free ({{ usedPercentage }}% used)
+            </div>
+            <div v-if="lowSpace" class="margin-top-half text-color-red">
+              The disk is almost full. openHAB can fail or lose data when there is no space left.
+            </div>
+          </f7-block>
+        </group-box>
         <f7-block-footer class="padding-horizontal">
           Backups are stored on the openHAB server in <code>{{ folder }}</code
-          >. Download them to be protected against a failure of its disk.
+          >.
+          <template v-if="!readyDestinations.length">Download them to be protected against a failure of its disk.</template>
         </f7-block-footer>
       </f7-col>
     </f7-block>
@@ -101,7 +157,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { f7 } from 'framework7-vue'
-import type { Router } from 'framework7'
+import type { Actions, Dialog, Router } from 'framework7'
 import dayjs from 'dayjs'
 import LocalizedFormat from 'dayjs/plugin/localizedFormat'
 
@@ -114,6 +170,8 @@ import { useBackups } from './useBackups'
 
 dayjs.extend(LocalizedFormat)
 
+const LOW_SPACE_USED_PERCENTAGE = 90
+
 const { websiteUrl } = useRuntimeStore()
 
 // --- Props ---
@@ -125,7 +183,11 @@ defineProps<{
 const {
   backups,
   folder,
+  totalSpace,
+  usableSpace,
   job,
+  destinations,
+  nextAutomaticBackup,
   running,
   restore,
   restoreSupported,
@@ -135,6 +197,8 @@ const {
   load,
   create,
   remove,
+  copy,
+  authorize,
   prepareRestore,
   cancelRestore: cancelPreparedRestore,
   upload
@@ -148,15 +212,35 @@ const {
     }
   },
   // Everything that has been loaded before may be outdated.
-  () => window.location.reload()
+  () => window.location.reload(),
+  () => {
+    authorizationDialog?.close()
+    void showToast('Access allowed')
+  }
 )
 
+const stateLabels = { NOT_CONFIGURED: 'Not set up', AUTHORIZATION_REQUIRED: 'Sign in', READY: 'On' }
+
 // --- State ---
+let authorizationDialog: Dialog.Dialog | null = null
 const ready = ref<boolean>(false)
 const downloading = ref<string | null>(null)
 const uploading = ref<boolean>(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const busy = computed<boolean>(() => running.value || restarting.value || uploading.value)
+
+// --- Computed ---
+const usedPercentage = computed<number>(() => Math.round(100 - (usableSpace.value * 100) / totalSpace.value))
+const lowSpace = computed<boolean>(() => usedPercentage.value >= LOW_SPACE_USED_PERCENTAGE)
+
+const nextBackups = computed<{ place: string; time: string }[]>(() =>
+  [
+    { place: 'openHAB server', time: nextAutomaticBackup.value },
+    ...destinations.value.map(({ label, nextAutomaticBackup }) => ({ place: label!, time: nextAutomaticBackup }))
+  ].filter((next): next is { place: string; time: string } => !!next.time)
+)
+
+const readyDestinations = computed<api.BackupDestination[]>(() => destinations.value.filter(({ state }) => state === 'READY'))
 
 // --- Lifecycle ---
 onMounted(async () => {
@@ -179,6 +263,64 @@ async function createBackup() {
     await create()
   } catch (error) {
     reportError('Failed to create backup', error)
+  }
+}
+
+function describeDestination(destination: api.BackupDestination) {
+  if (destination.uploading) return destination.uploading
+  if (destination.lastUpload) return `Last copy on ${dayjs(destination.lastUpload).format('LLL')}: ${destination.lastBackup}`
+  return destination.state === 'READY' ? 'No copies yet.' : ''
+}
+
+async function authorizeDestination(destination: api.BackupDestination) {
+  try {
+    const { url, code } = await authorize(destination.id!)
+    authorizationDialog = f7.dialog.create({
+      title: destination.label,
+      text: 'Open this page on any device and enter the code:',
+      content: '<p class="margin-top"><a class="link external" target="_blank" rel="noopener"></a></p><h2 style="user-select: all"></h2>',
+      buttons: [{ text: 'Close', keyCodes: [27] }],
+      destroyOnClose: true,
+      on: {
+        closed: () => {
+          authorizationDialog = null
+        }
+      }
+    })
+    // The values come from the provider, so they are not inserted as HTML.
+    authorizationDialog.$el.find('a').text(url!).attr('href', url!)
+    authorizationDialog.$el.find('h2').text(code!)
+    authorizationDialog.open()
+  } catch (error) {
+    reportError(`Failed to sign in to ${destination.label}`, error)
+  }
+}
+
+function selectDestination(name: string) {
+  if (readyDestinations.value.length === 1) {
+    void copyBackup(name, readyDestinations.value[0]!)
+    return
+  }
+  f7.actions
+    .create({
+      buttons: [
+        readyDestinations.value.map((destination) => ({
+          text: destination.label!,
+          onClick: () => void copyBackup(name, destination)
+        })),
+        [{ text: 'Cancel', color: 'red' }]
+      ],
+      destroyOnClose: true
+    } as Actions.Parameters)
+    .open()
+}
+
+async function copyBackup(name: string, destination: api.BackupDestination) {
+  try {
+    await copy(name, destination.id!)
+    void showToast(`Copying the backup to ${destination.label}`)
+  } catch (error) {
+    reportError(`Failed to copy the backup to ${destination.label}`, error)
   }
 }
 
