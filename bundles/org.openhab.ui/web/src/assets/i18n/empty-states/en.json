@@ -2,6 +2,9 @@
   "overview.title": "Overview Page Not Configured Yet",
   "overview.text": "Edit the layout page with the ID <code>\"overview\"</code> to display important controls here.",
 
+  "start.title": "Nothing here yet",
+  "start.text": "There are no pages for you to open. An administrator can create pages or give you access to them.",
+
   "inbox.title": "The Inbox is empty",
   "inbox.text": "Discovery results from your bindings that can be added as things will appear here.<br><br>You can also start a scan for a certain binding or add things manually with the button below.",
 

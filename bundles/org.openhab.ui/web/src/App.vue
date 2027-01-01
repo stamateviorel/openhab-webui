@@ -478,6 +478,7 @@ import buildInfo from '@/assets/build-info'
 import routes from '@/js/routes.js'
 import PanelRight from '@/pages/panel-right.vue'
 import { getPageIcon } from '@/pages/page-type'
+import { sidebarPages } from '@/pages/page-visibility'
 import EmptyStatePlaceholder from '@/components/empty-state-placeholder.vue'
 import SidebarAdminSubmenu from '@/components/navigation/sidebar-admin-submenu.vue'
 import VoiceIndicator from '@/components/voice/voice-indicator.vue'
@@ -872,14 +873,7 @@ export default {
           return Promise.all([useComponentsStore().loadPagesAndWidgets(), dayjsLocalePromise])
         })
         .then((data) => {
-          this.pages = useComponentsStore()
-            .pages()
-            .filter((p) => p.config.sidebar && this.pageIsVisible(p))
-            .sort((p1, p2) => {
-              const order1 = p1.config.order || 1000
-              const order2 = p2.config.order || 1000
-              return order1 - order2
-            })
+          this.pages = sidebarPages(useComponentsStore().pages(), useUserStore())
           this.updateTitle()
 
           if (data[1]) {
@@ -900,15 +894,6 @@ export default {
           console.info(`Init data loading: ${measure.duration.toFixed(2)} ms`)
           return Promise.resolve()
         })
-    },
-    pageIsVisible(page) {
-      if (!page.config.visibleTo) return true
-      if (useUserStore().noAuth) return true
-      const user = useUserStore().user
-      if (!user) return false
-      if (user.roles && user.roles.some((r) => page.config.visibleTo.indexOf('role:' + r) >= 0)) return true
-      if (page.config.visibleTo.indexOf('user:' + user.name) >= 0) return true
-      return false
     },
     getPageIcon,
     updateThemeOptions() {

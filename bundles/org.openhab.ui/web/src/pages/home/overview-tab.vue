@@ -18,9 +18,10 @@
 
     <template v-else>
       <oh-layout-page v-if="overviewPage" v-show="!inChatSession" :context="overviewPageContext" :class="{ notready: !ready }" :f7router />
+      <start-pages v-else-if="!userStore.isAdmin()" v-show="!inChatSession" />
       <div v-else-if="!inChatSession" class="empty-overview">
         <empty-state-placeholder icon="house" title="overview.title" text="overview.text" />
-        <f7-row v-if="!userStore.isAdmin() || $f7dim.width < BREAKPOINTS.LG" class="display-flex justify-content-center">
+        <f7-row v-if="$f7dim.width < BREAKPOINTS.LG" class="display-flex justify-content-center">
           <f7-button
             large
             fill
@@ -75,6 +76,7 @@ import { BREAKPOINTS } from '@/js/constants/breakpoints'
 
 import EmptyStatePlaceholder from '@/components/empty-state-placeholder.vue'
 import OhLayoutPage from '@/components/widgets/layout/oh-layout-page.vue'
+import StartPages from './start-pages.vue'
 
 import { useStatesStore } from '@/js/stores/useStatesStore'
 import { useUserStore } from '@/js/stores/useUserStore'
@@ -91,6 +93,7 @@ export default {
   components: {
     OhLayoutPage,
     EmptyStatePlaceholder,
+    StartPages,
     habot: defineAsyncComponent(() => import('../../components/home/habot.vue'))
   },
   setup() {
