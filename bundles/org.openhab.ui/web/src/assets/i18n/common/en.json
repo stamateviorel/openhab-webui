@@ -128,6 +128,9 @@
   "error.communicationFailure": "Communication failure",
   "error.itemNotFound": "%s not found",
   "error.invalidCommand": "Invalid command for %s",
+  "error.noAccess.title": "No access yet",
+  "error.noAccess.msg": "Your account is not allowed to see anything yet. An administrator can change this.",
+  "error.noAccess.signOut": "Sign out",
   "error.notReachable.title": "openHAB is offline",
   "error.notReachable.msg": "The openHAB server cannot be reached at the moment. Please check your network connection and your server."
 }

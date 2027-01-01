@@ -242,6 +242,20 @@
       </f7-col>
     </f7-block>
 
+    <f7-block v-if="!ready && accessDenied" class="block-narrow">
+      <empty-state-placeholder icon="lock" :title="t('error.noAccess.title')" :text="t('error.noAccess.msg')" />
+      <f7-col>
+        <f7-list>
+          <f7-list-button color="theme-alt" @click="reload">
+            {{ t('dialogs.retry') }}
+          </f7-list-button>
+          <f7-list-button color="red" @click="signOut">
+            {{ t('error.noAccess.signOut') }}
+          </f7-list-button>
+        </f7-list>
+      </f7-col>
+    </f7-block>
+
     <!-- Do NOT preload previous page, because when using async/asyncComponent for routes,
      a router bug incorrectly makes the preloaded page visible and hides the current page -->
     <!-- Diable iOS swipe back as it requires preloading previous page -->
@@ -510,7 +524,7 @@ import { hostAuthState } from '@/js/host-bridge/auth'
 import { hostInfo, hostTakesOver } from '@/js/host-bridge/bridge'
 import { sidebarMenuState } from '@/js/host-bridge/sidebar'
 import { getRoot } from '@/api'
-import { isUnauthorized } from '@/js/hey-api'
+import { ApiError, isUnauthorized } from '@/js/hey-api'
 import { request } from 'framework7'
 
 const dayjsLocalesGlob = import.meta.glob('../node_modules/dayjs/esm/locale/*.js', { import: 'default' })
@@ -565,6 +579,8 @@ export default {
     return {
       init: false,
       ready: false,
+      // whether the roles of the signed-in user do not allow anything
+      accessDenied: false,
 
       // Framework7 Parameters
       f7params: {
@@ -849,6 +865,7 @@ export default {
             console.info('openHAB REST API implicit user role is disabled. Authorizing ...')
             this.authorize(false) // will redirect to auth page, redirecting back to Main UI triggers new load
           } else {
+            this.accessDenied = this.userStore.user !== null && err instanceof ApiError && err.response.status === 403
             return Promise.reject(err)
           }
         })
@@ -894,6 +911,11 @@ export default {
           console.info(`Init data loading: ${measure.duration.toFixed(2)} ms`)
           return Promise.resolve()
         })
+    },
+    signOut() {
+      void this.cleanSession()
+        .catch(() => {})
+        .then(() => window.location.replace('/'))
     },
     getPageIcon,
     updateThemeOptions() {
