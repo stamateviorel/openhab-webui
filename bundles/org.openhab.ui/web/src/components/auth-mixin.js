@@ -6,8 +6,24 @@ import { scheduleTokenRefresh, cancelTokenRefresh } from '@/js/openhab/token-ref
 
 import { useUserStore } from '@/js/stores/useUserStore'
 
+import * as api from '@/api'
+
 /** Expiry of the current access token, used to keep it after a failed refresh as long as it is valid. */
 let accessTokenExpireTime = 0
+
+/**
+ * Tells whether the setup wizard should follow after signing in. Without signing in, a missing overview page can also mean
+ * that access to it is restricted.
+ */
+export async function needsSetup() {
+  if (!useUserStore().isAdmin()) return false
+  try {
+    await api.getUiComponentInNamespace({ namespace: 'ui:page', componentUID: 'overview' })
+    return false
+  } catch (err) {
+    return err.response?.status === 404
+  }
+}
 
 export default {
   methods: {
@@ -47,7 +63,7 @@ export default {
           this.$oh.auth.clearAccessToken()
           this.$oh.api
             .postPlain('/rest/auth/token?useCookie=true', payload, 'application/json', 'application/x-www-form-urlencoded')
-            .then((data) => {
+            .then(async (data) => {
               const resp = JSON.parse(data)
               localStorage.setItem('openhab.ui:refreshToken', resp.refresh_token)
               this.$oh.auth.setAccessToken(resp.access_token)
@@ -55,7 +71,7 @@ export default {
               scheduleTokenRefresh(resp.expires_in, this.refreshAccessToken)
               useUserStore().setUser(resp.user)
 
-              const nextRoute = authState.indexOf('setup') === 0 ? '/setup-wizard/' : '/'
+              const nextRoute = authState.indexOf('setup') === 0 && (await needsSetup()) ? '/setup-wizard/' : '/'
               f7.views.main.router.navigate(nextRoute, { animate: false, clearPreviousHistory: true })
 
               resolve(resp.user)
